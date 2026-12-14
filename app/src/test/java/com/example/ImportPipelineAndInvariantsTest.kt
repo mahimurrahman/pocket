@@ -658,10 +658,10 @@ class ImportPipelineAndInvariantsTest {
         assertTrue(deep.commute.topRoutes.any { it.first == "Mirpur -> Farmgate" })
         assertTrue(deep.commute.topRoutes.any { it.first == "Motijheel" })
 
-        val genericRickshawTx = txs.first { it.title == "Rickshaw trip" }
-        val namedRouteTx = txs.first { it.title == "Mirpur -> Farmgate" }
+        val genericRickshawTx = txs.first { it.note == "Rickshaw trip" }
+        val namedRouteTx = txs.first { it.note == "Mirpur -> Farmgate" }
         assertEquals("Rickshaw Ride", PocketLedgerCalculator.formatCleanTransportTitle(genericRickshawTx))
-        assertEquals("Mirpur -> Farmgate", PocketLedgerCalculator.formatCleanTransportTitle(namedRouteTx))
+        assertEquals("Rickshaw • Mirpur -> Farmgate", PocketLedgerCalculator.formatCleanTransportTitle(namedRouteTx))
 
         // Newest commute trip appears at index 0
         val commuteSummary = PocketLedgerCalculator.computeTransportMonthSummary(

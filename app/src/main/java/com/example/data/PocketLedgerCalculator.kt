@@ -580,26 +580,23 @@ object PocketLedgerCalculator {
         )
     }
 
-    private val genericTransportPhrases = setOf(
-        "transport", "transportation", "commute", "fare", "ride", "trip",
-        "rickshaw", "rickshaw trip", "rickshaw commute", "rickshaw ride", "rickshaw fare",
-        "bus", "bus trip", "bus commute", "bus ride", "bus fare",
-        "metro", "metro trip", "metro commute", "metro rail",
-        "cng", "cng trip", "cng commute", "cng auto", "cng auto trip", "cng auto commute",
-        "auto", "auto trip", "leguna", "leguna trip", "leguna commute",
-        "bike", "bike trip", "ride bike", "ride bike commute", "ride bike trip",
-        "on foot", "on foot walk", "on foot commute", "walk"
+    private val genericTransportWords = setOf(
+        "transport", "transportation", "transit", "commute", "fare", "vara",
+        "ride", "trip", "rickshaw", "riksha", "van", "bus", "metro", "mrt",
+        "rail", "train", "cng", "auto", "taxi", "leguna", "laguna", "tempo",
+        "bike", "motorbike", "scooter", "uber", "pathao", "on", "foot", "walk"
     )
 
     fun isGenericTransportLabel(rawTitle: String, category: String): Boolean {
         if (!category.equals("Transport", ignoreCase = true)) return false
-        val normalized = rawTitle
+        val tokens = rawTitle
             .trim()
             .lowercase(Locale.US)
             .replace(Regex("[^a-z0-9\\s]"), " ")
-            .replace(Regex("\\s+"), " ")
             .trim()
-        return normalized.isEmpty() || normalized in genericTransportPhrases
+            .split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }
+        return tokens.isEmpty() || tokens.all { it in genericTransportWords }
     }
 
     fun formatCleanTransportTitle(tx: TransactionEntity): String {
