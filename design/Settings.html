@@ -1,0 +1,948 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — POCKET</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="bd6f8d2695676709===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'positive': '#15803D',
+        'on-positive': '#FFFFFF',
+        'negative': '#DC2626',
+        'on-negative': '#FFFFFF',
+        'sapphire': '#052668',
+        'sapphire-bright': '#0A46B0',
+        'on-sapphire': '#FFFFFF',
+        'ai-indigo': '#4F46E5',
+        'ai-cyan': '#06B6D4',
+        'on-ai': '#FFFFFF',
+        'ai-container': '#EEF2FF',
+        'on-ai-container': '#312E81',
+        'dark-ai-container': '#1E1B4B',
+        'dark-on-ai-container': '#C7D2FE',
+        'amber-badge': '#FDE68A',
+        'on-amber-badge': '#78350F',
+        'light-primary': '#0A46B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBEAFE',
+        'light-on-primary-container': '#052668',
+        'light-secondary': '#16A34A',
+        'light-on-secondary': '#272727',
+        'light-secondary-container': '#DCFCE7',
+        'light-on-secondary-container': '#14532D',
+        'light-tertiary': '#D97706',
+        'light-on-tertiary': '#2A2A2A',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#78350F',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-positive-container': '#DCFCE7',
+        'light-on-positive-container': '#14532D',
+        'light-negative-container': '#FEE2E2',
+        'light-on-negative-container': '#7F1D1D',
+        'light-background': '#F4F7FA',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F4F7FA',
+        'light-surface-dim': '#E2E8F0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#EEF2F6',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#E2E8F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-inverse-surface': '#0F172A',
+        'light-inverse-on-surface': '#F8FAFC',
+        'light-inverse-primary': '#93C5FD',
+        'dark-primary': '#60A5FA',
+        'dark-on-primary': '#041E4E',
+        'dark-primary-container': '#0A46B0',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#4ADE80',
+        'dark-on-secondary': '#052E16',
+        'dark-secondary-container': '#14532D',
+        'dark-on-secondary-container': '#DCFCE7',
+        'dark-tertiary': '#FBBF24',
+        'dark-on-tertiary': '#451A03',
+        'dark-tertiary-container': '#78350F',
+        'dark-on-tertiary-container': '#FEF3C7',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-positive-container': '#06361B',
+        'dark-on-positive-container': '#86EFAC',
+        'dark-negative-container': '#450A0A',
+        'dark-on-negative-container': '#FCA5A5',
+        'dark-background': '#0B1120',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0B1120',
+        'dark-surface-dim': '#070B14',
+        'dark-surface-bright': '#1E293B',
+        'dark-surface-container-lowest': '#070B14',
+        'dark-surface-container-low': '#111827',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-high': '#273549',
+        'dark-surface-container-highest': '#334155',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#1E293B',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#1E293B',
+        'dark-inverse-surface': '#F8FAFC',
+        'dark-inverse-on-surface': '#0F172A',
+        'dark-inverse-primary': '#0A46B0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '22px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.03em', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.03em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'headline-md': ['19px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '22px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '15px', letterSpacing: '0.03em', fontWeight: '600' }],
+        'metric-mono': ['14px', { lineHeight: '18px', letterSpacing: '0.01em', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '140ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter { animation: fadeSlideUp 360ms cubic-bezier(0.2, 0, 0, 1) both; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-200">
+  <div class="min-h-screen w-full max-w-[412px] mx-auto flex flex-col bg-gradient-to-b from-light-primary-container/35 via-light-surface to-light-tertiary-container/25 dark:from-dark-surface dark:via-dark-surface dark:to-dark-surface relative pb-28">
+
+    <!-- Shared Frosted Sticky Header -->
+    <header class="sticky top-0 z-30 bg-light-surface/85 dark:bg-dark-surface/85 backdrop-blur-md px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <a href="../dashboard/Dashboard.html" aria-label="Back to Dashboard" class="w-9 h-9 rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface shrink-0 shadow-sm active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-body-lg">arrow_back</span>
+        </a>
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-headline text-body-lg font-bold text-light-on-surface dark:text-dark-on-surface tracking-tight" data-design-text-token="body-lg">Settings</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-label-sm leading-none shrink-0 text-light-on-surface dark:text-dark-on-surface">
+              <span class="w-1.5 h-1.5 rounded-full bg-positive"></span>
+              <span>Local</span>
+            </span>
+          </div>
+          <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Mahim • Personal AI Ledger</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="privacyToggleBtn" type="button" aria-label="Toggle privacy mask" class="w-9 h-9 rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface shadow-sm active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-body-md">visibility</span>
+        </button>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle light and dark theme" class="w-9 h-9 rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface shadow-sm active:scale-95 transition-transform">
+          <span id="themeToggleIcon" class="material-symbols-outlined text-body-md">light_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Settings Content -->
+    <main class="flex-1 px-page-margin pt-gutter-md flex flex-col gap-gutter-lg">
+
+      <!-- Appearance & Privacy Controls -->
+      <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm animate-enter">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <h1 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Appearance &amp; Privacy</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Theme polarity and balance masking</p>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-mono text-label-sm tracking-wide shrink-0">SYNCED</span>
+        </div>
+
+        <div class="grid grid-cols-2 p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container gap-1" role="group" aria-label="Theme mode selector">
+          <button id="setLightModeBtn" type="button" class="theme-seg-btn inline-flex items-center justify-center gap-1.5 py-gutter-sm rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-body-md">light_mode</span>
+            <span>Light Mode</span>
+          </button>
+          <button id="setDarkModeBtn" type="button" class="theme-seg-btn inline-flex items-center justify-center gap-1.5 py-gutter-sm rounded-full bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-body-md">dark_mode</span>
+            <span>Dark Mode</span>
+          </button>
+        </div>
+
+        <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/70 dark:border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-body-lg text-light-primary dark:text-dark-primary shrink-0">visibility_off</span>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">Hide Balances</p>
+              <p class="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums truncate privacy-amount" data-raw="Preview: ৳21,09,000.00">Preview: ৳21,09,000.00</p>
+            </div>
+          </div>
+          <button id="settingsPrivacyBtn" type="button" class="px-gutter-md py-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-md shrink-0 active:scale-95 transition-transform">
+            Hide
+          </button>
+        </div>
+      </article>
+
+      <!-- Groq AI Engine Configuration -->
+      <article class="rounded-xl p-0.5 bg-gradient-to-br from-sapphire-bright via-ai-indigo to-ai-cyan shadow-sm animate-enter">
+        <div class="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm min-w-0">
+              <span class="w-9 h-9 rounded-full bg-ai-container dark:bg-dark-ai-container text-on-ai-container dark:text-dark-on-ai-container flex items-center justify-center shrink-0 mt-0.5">
+                <span class="material-symbols-outlined text-body-lg">auto_awesome</span>
+              </span>
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Groq AI Configuration</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">2-step confirmation for keys, endpoints &amp; models</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2 py-0.5 rounded-full bg-ai-container dark:bg-dark-ai-container text-on-ai-container dark:text-dark-on-ai-container font-mono text-label-sm tracking-wide">2-STEP</span>
+              <span id="groqSaveBadge" class="hidden px-2 py-0.5 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container font-mono text-label-sm">Saved</span>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-mono text-label-sm tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">GROQ API KEY</span>
+            <div class="relative">
+              <input id="groqKeyInput" type="password" value="gsk_9286pocketai7482xK2" placeholder="gsk_..." class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant pl-gutter-md pr-10 py-gutter-sm font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              <button id="toggleKeyVisBtn" type="button" aria-label="Show or hide API key" class="absolute right-2 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant p-1">
+                <span class="material-symbols-outlined text-body-md">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-mono text-label-sm tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">API ENDPOINT URL</span>
+            <input id="groqEndpointInput" type="url" value="https://api.groq.com/openai/v1" class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface">
+          </label>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <label class="flex flex-col gap-1.5 min-w-0">
+              <span class="font-mono text-label-sm tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">LLM MODEL</span>
+              <select id="llmModelSelect" class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant pl-gutter-sm pr-7 py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">
+                <option value="Llama 3.3 70B Versatile">Llama 3.3 70B Versatile</option>
+                <option value="Llama 4 Scout 17B">Llama 4 Scout 17B</option>
+                <option value="DeepSeek R1 70B">DeepSeek R1 70B</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1.5 min-w-0">
+              <span class="font-mono text-label-sm tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">SPEECH MODEL</span>
+              <select id="speechModelSelect" class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant pl-gutter-sm pr-7 py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">
+                <option value="Whisper Large v3 Turbo">Whisper Large v3 Turbo</option>
+                <option value="Whisper Large v3">Whisper Large v3</option>
+                <option value="Distil-Whisper English">Distil-Whisper English</option>
+              </select>
+            </label>
+          </div>
+
+          <button id="saveGroqConfigBtn" type="button" class="w-full py-2.5 rounded-full bg-gradient-to-r from-sapphire to-ai-indigo text-on-ai font-label text-label-lg active:scale-95 transition-transform">
+            Review &amp; Save Configuration
+          </button>
+        </div>
+      </article>
+
+      <!-- 4-Step Data Backup & Restore System (JSON & CSV) -->
+      <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm animate-enter">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Data Backup &amp; Restore</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">4-step verified JSON &amp; CSV pipeline</p>
+          </div>
+          <span id="wizardStepPill" class="px-2.5 py-0.5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-mono text-label-sm tracking-wide shrink-0">STEP 1 / 4</span>
+        </div>
+
+        <!-- 4-Step Progress Track -->
+        <div class="grid grid-cols-4 gap-1.5">
+          <div id="wizBar1" class="h-1.5 rounded-full bg-light-primary dark:bg-dark-primary"></div>
+          <div id="wizBar2" class="h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"></div>
+          <div id="wizBar3" class="h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"></div>
+          <div id="wizBar4" class="h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"></div>
+        </div>
+
+        <!-- Step 1: Format & Action -->
+        <div id="wizStep1" class="flex flex-col gap-gutter-sm">
+          <span class="font-mono text-label-sm tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">1. CHOOSE FORMAT &amp; ACTION</span>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button type="button" data-fmt="json" class="wiz-fmt-btn py-gutter-sm px-gutter-md rounded-lg bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface font-label text-label-md flex items-center justify-center gap-1.5">
+              <span class="material-symbols-outlined text-body-md shrink-0">data_object</span>
+              <span>JSON Archive</span>
+            </button>
+            <button type="button" data-fmt="csv" class="wiz-fmt-btn py-gutter-sm px-gutter-md rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md flex items-center justify-center gap-1.5">
+              <span class="material-symbols-outlined text-body-md shrink-0">table_view</span>
+              <span>CSV Spreadsheet</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button type="button" data-mode="backup" class="wiz-mode-btn py-gutter-sm px-gutter-md rounded-lg bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md flex items-center justify-center">Backup Export</button>
+            <button type="button" data-mode="restore" class="wiz-mode-btn py-gutter-sm px-gutter-md rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md flex items-center justify-center">Restore Import</button>
+          </div>
+          <button id="wizNext1Btn" type="button" class="w-full py-2.5 rounded-full bg-gradient-to-r from-sapphire to-sapphire-bright text-on-sapphire font-label text-label-md">Continue to Scope →</button>
+        </div>
+
+        <!-- Step 2: Scope or File Pick -->
+        <div id="wizStep2" hidden class="flex flex-col gap-gutter-sm">
+          <span class="font-mono text-label-sm tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">2. SELECT SCOPE OR FILE</span>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Dataset Scope</span>
+            <select id="wizScopeSelect" class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant pl-gutter-md pr-8 py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">
+              <option value="Full SQLite + Settings">Full SQLite + Settings (24 tx + Vault)</option>
+              <option value="Ledger Transactions Only">Ledger Transactions Only</option>
+              <option value="Commute &amp; Savings Vault">Commute &amp; Savings Vault</option>
+            </select>
+          </label>
+          <input id="wizFileInput" type="file" accept=".json,.csv" class="hidden">
+          <button id="wizPickFileBtn" type="button" class="w-full py-gutter-sm px-gutter-md rounded-lg border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-md flex items-center justify-center gap-1.5">
+            <span class="material-symbols-outlined text-body-md shrink-0">upload_file</span>
+            <span id="wizFileLabel" class="truncate">Optional: Choose .json or .csv file to restore</span>
+          </button>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="wizBack2Btn" type="button" class="py-2.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high font-label text-label-md">← Back</button>
+            <button id="wizNext2Btn" type="button" class="py-2.5 rounded-full bg-gradient-to-r from-sapphire to-sapphire-bright text-on-sapphire font-label text-label-md">Verify Checksum →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Integrity & Conflict Check -->
+        <div id="wizStep3" hidden class="flex flex-col gap-gutter-sm">
+          <span class="font-mono text-label-sm tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">3. INTEGRITY &amp; CONFLICT CHECK</span>
+          <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-1">
+            <p id="wizCheckSummary" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Schema v1.4 Verified • 24 records ready</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">Zero duplicate IDs detected. Local SQLite snapshot staged safely.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="wizBack3Btn" type="button" class="py-2.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high font-label text-label-md">← Back</button>
+            <button id="wizNext3Btn" type="button" class="py-2.5 rounded-full bg-gradient-to-r from-sapphire to-sapphire-bright text-on-sapphire font-label text-label-md">Proceed to Execute →</button>
+          </div>
+        </div>
+
+        <!-- Step 4: Execute & Confirm -->
+        <div id="wizStep4" hidden class="flex flex-col gap-gutter-sm">
+          <span class="font-mono text-label-sm tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">4. EXECUTE &amp; CONFIRM</span>
+          <button id="wizExecuteBtn" type="button" class="w-full py-gutter-md rounded-full bg-positive text-on-positive font-label text-label-lg flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-body-lg">download_done</span>
+            <span id="wizExecuteLabel">Download Verified JSON Backup</span>
+          </button>
+          <p id="wizDoneStatus" class="hidden text-center font-mono text-label-sm text-positive"></p>
+          <button id="wizResetBtn" type="button" class="w-full py-2.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high font-label text-label-md">Start Another Backup / Restore</button>
+        </div>
+      </article>
+
+      <!-- Trash Bin with Multi-Step Deletion & One-Click Recovery -->
+      <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm animate-enter">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Trash Bin</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">One-click recovery • Multi-step permanent delete</p>
+          </div>
+          <span id="trashCountBadge" class="px-2.5 py-0.5 rounded-full bg-light-negative-container dark:bg-dark-negative-container text-light-on-negative-container dark:text-dark-on-negative-container font-mono text-label-sm tracking-wide shrink-0">3 ITEMS</span>
+        </div>
+
+        <div id="trashList" class="flex flex-col gap-gutter-sm">
+          <div class="trash-row rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm" data-title="Starbucks Gulshan" data-amount="-680" data-meta="Trash • bKash">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">Starbucks Gulshan</p>
+              <p class="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums privacy-amount" data-raw="-৳680.00 • bKash">-৳680.00 • bKash</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" class="recover-trash-btn px-3 py-1 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container font-label text-label-sm active:scale-95 transition-transform">Recover</button>
+              <button type="button" aria-label="Permanently delete item" class="perm-delete-btn w-8 h-8 rounded-full bg-light-negative-container dark:bg-dark-negative-container text-negative flex items-center justify-center active:scale-95 transition-transform">
+                <span class="material-symbols-outlined text-body-md">delete_forever</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="trash-row rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm" data-title="CNG to Banani" data-amount="-180" data-meta="Trash • Cash">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">CNG to Banani</p>
+              <p class="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums privacy-amount" data-raw="-৳180.00 • Cash">-৳180.00 • Cash</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" class="recover-trash-btn px-3 py-1 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container font-label text-label-sm active:scale-95 transition-transform">Recover</button>
+              <button type="button" aria-label="Permanently delete item" class="perm-delete-btn w-8 h-8 rounded-full bg-light-negative-container dark:bg-dark-negative-container text-negative flex items-center justify-center active:scale-95 transition-transform">
+                <span class="material-symbols-outlined text-body-md">delete_forever</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="trash-row rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm" data-title="Daraz USB-C Hub" data-amount="-1450" data-meta="Trash • Nagad">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">Daraz USB-C Hub</p>
+              <p class="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums privacy-amount" data-raw="-৳1,450.00 • Nagad">-৳1,450.00 • Nagad</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" class="recover-trash-btn px-3 py-1 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container font-label text-label-sm active:scale-95 transition-transform">Recover</button>
+              <button type="button" aria-label="Permanently delete item" class="perm-delete-btn w-8 h-8 rounded-full bg-light-negative-container dark:bg-dark-negative-container text-negative flex items-center justify-center active:scale-95 transition-transform">
+                <span class="material-symbols-outlined text-body-md">delete_forever</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p id="trashActionStatus" class="hidden text-center font-mono text-label-sm text-positive"></p>
+
+        <button id="emptyTrashBtn" type="button" class="w-full py-2.5 rounded-full bg-light-negative-container dark:bg-dark-negative-container text-light-on-negative-container dark:text-dark-on-negative-container font-label text-label-md flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-body-md">delete_sweep</span>
+          <span>Empty Trash Bin (Multi-Step)</span>
+        </button>
+      </article>
+
+      <!-- Persistent Footer Controls (Balance Hide/Unhide & Theme) -->
+      <footer class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+        <span class="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">POCKET Quick Controls</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="footerPrivacyBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-sm active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-body-sm">visibility</span>
+            <span>Hide</span>
+          </button>
+          <button id="footerThemeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-sm active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-body-sm">light_mode</span>
+            <span>Theme</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Refined 7-Slot Floating Glass Pill Navigation Dock -->
+    <nav aria-label="Primary navigation" class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] max-w-[392px] z-40 rounded-full bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-high/95 backdrop-blur-md border border-light-outline-variant dark:border-dark-outline-variant px-2 py-1.5 shadow-xl">
+      <div class="grid grid-cols-7 items-center text-center">
+        <a href="../dashboard/Dashboard.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">grid_view</span>
+          <span class="font-mono text-[8px] uppercase">HOME</span>
+        </a>
+        <a href="../ledger/Ledger.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">receipt_long</span>
+          <span class="font-mono text-[8px] uppercase">LEDGER</span>
+        </a>
+        <a href="../ai-dashboard/AiDashboard.html" class="flex flex-col items-center gap-0.5 text-ai-indigo dark:text-ai-cyan hover:opacity-80">
+          <span class="material-symbols-outlined text-headline-sm" style="font-variation-settings: &#39;FILL&#39; 1;">auto_awesome</span>
+          <span class="font-mono text-[8px] uppercase">AI</span>
+        </a>
+        <div class="flex justify-center relative">
+          <a href="../dashboard/Dashboard.html" aria-label="Quick add transaction" class="w-11 h-11 -mt-3 rounded-full bg-gradient-to-br from-sapphire to-sapphire-bright text-on-sapphire flex items-center justify-center shadow-lg ring-4 ring-light-surface dark:ring-dark-surface active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-headline-md">add</span>
+          </a>
+        </div>
+        <a href="../savings/Savings.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">savings</span>
+          <span class="font-mono text-[8px] uppercase">VAULT</span>
+        </a>
+        <a href="../commute/Commute.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">directions_bus</span>
+          <span class="font-mono text-[8px] uppercase">COMMUTE</span>
+        </a>
+        <a href="../analytics/Analytics.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">analytics</span>
+          <span class="font-mono text-[8px] uppercase">STATS</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Multi-Step Trash Deletion Modal -->
+    <div id="trashDeleteModal" hidden class="fixed inset-0 z-50 bg-light-inverse-surface/50 backdrop-blur-sm flex items-end justify-center p-gutter-md">
+      <div class="w-full max-w-[412px] rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-2xl animate-enter">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-9 h-9 rounded-full bg-light-negative-container dark:bg-dark-negative-container text-negative flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-lg">warning</span>
+            </span>
+            <div>
+              <span id="trashDelStepLabel" class="font-mono text-label-sm uppercase text-negative">STEP 1 OF 2 • CONFIRM IMPACT</span>
+              <h3 id="trashDelTitle" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Permanent Deletion</h3>
+            </div>
+          </div>
+          <button id="closeTrashDelBtn" type="button" aria-label="Close deletion modal" class="w-8 h-8 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-headline-sm">close</span>
+          </button>
+        </div>
+
+        <div id="trashDelStep1" class="flex flex-col gap-gutter-sm">
+          <p id="trashDelDesc" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface"></p>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="trashDelCancelBtn" type="button" class="py-gutter-sm rounded-full bg-light-surface-container dark:bg-dark-surface-container-high font-label text-label-md">Cancel</button>
+            <button id="trashDelNextBtn" type="button" class="py-gutter-sm rounded-full bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface font-label text-label-md">Continue to Step 2 →</button>
+          </div>
+        </div>
+
+        <div id="trashDelStep2" hidden class="flex flex-col gap-gutter-sm">
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Type <span class="font-mono font-bold text-light-on-surface dark:text-dark-on-surface px-1.5 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container">DELETE</span> to permanently erase.</p>
+          <input id="trashDelInput" type="text" autocomplete="off" placeholder="DELETE" class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-mono text-body-md text-light-on-surface dark:text-dark-on-surface">
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="trashDelBackBtn" type="button" class="py-gutter-sm rounded-full bg-light-surface-container dark:bg-dark-surface-container-high font-label text-label-md">← Back</button>
+            <button id="trashDelConfirmBtn" type="button" disabled class="py-gutter-sm rounded-full bg-negative text-on-negative font-label text-label-md opacity-40 cursor-not-allowed">Permanently Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mandatory Two-Step Configuration Confirmation Modal -->
+    <div id="configConfirmModal" hidden class="fixed inset-0 z-50 bg-light-inverse-surface/50 backdrop-blur-sm flex items-end justify-center p-gutter-md">
+      <div class="w-full max-w-[412px] rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-2xl animate-enter">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-9 h-9 rounded-full bg-ai-container dark:bg-dark-ai-container text-on-ai-container dark:text-dark-on-ai-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-lg">verified_user</span>
+            </span>
+            <div>
+              <span id="cfgStepLabel" class="font-mono text-label-sm uppercase text-ai-indigo dark:text-ai-cyan">STEP 1 OF 2 • REVIEW CHANGES</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Confirm Configuration</h3>
+            </div>
+          </div>
+          <button id="closeCfgConfirmBtn" type="button" aria-label="Close confirmation modal" class="w-8 h-8 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-headline-sm">close</span>
+          </button>
+        </div>
+
+        <div id="cfgStep1Panel" class="flex flex-col gap-gutter-sm">
+          <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-1.5 font-body text-body-sm">
+            <div class="flex justify-between gap-2"><span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">API Key</span><span id="cfgReviewKey" class="font-mono text-light-on-surface dark:text-dark-on-surface truncate"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Endpoint</span><span id="cfgReviewEndpoint" class="font-mono text-light-on-surface dark:text-dark-on-surface truncate"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">LLM Model</span><span id="cfgReviewLlm" class="font-mono text-light-on-surface dark:text-dark-on-surface truncate"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Speech Model</span><span id="cfgReviewSpeech" class="font-mono text-light-on-surface dark:text-dark-on-surface truncate"></span></div>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="cfgCancelBtn" type="button" class="py-gutter-sm rounded-full bg-light-surface-container dark:bg-dark-surface-container-high font-label text-label-md">Cancel</button>
+            <button id="cfgNextBtn" type="button" class="py-gutter-sm rounded-full bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface font-label text-label-md">Continue to Step 2 →</button>
+          </div>
+        </div>
+
+        <div id="cfgStep2Panel" hidden class="flex flex-col gap-gutter-sm">
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Type <span class="font-mono font-bold text-light-on-surface dark:text-dark-on-surface px-1.5 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container">CONFIRM</span> to save Groq AI settings.</p>
+          <input id="cfgConfirmInput" type="text" autocomplete="off" placeholder="CONFIRM" class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-mono text-body-md text-light-on-surface dark:text-dark-on-surface">
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="cfgBackBtn" type="button" class="py-gutter-sm rounded-full bg-light-surface-container dark:bg-dark-surface-container-high font-label text-label-md">← Back</button>
+            <button id="cfgSaveFinalBtn" type="button" disabled class="py-gutter-sm rounded-full bg-gradient-to-r from-sapphire to-ai-indigo text-on-ai font-label text-label-md opacity-40 cursor-not-allowed transition-opacity">Verify &amp; Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeToggleBtn');
+      const themeIcon = document.getElementById('themeToggleIcon');
+      const footerThemeBtn = document.getElementById('footerThemeBtn');
+      const setLightBtn = document.getElementById('setLightModeBtn');
+      const setDarkBtn = document.getElementById('setDarkModeBtn');
+
+      function syncThemeUI() {
+        const isDark = root.classList.contains('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        if (footerThemeBtn) {
+          footerThemeBtn.querySelector('span.material-symbols-outlined').textContent = isDark ? 'light_mode' : 'dark_mode';
+        }
+        const activeCls = 'theme-seg-btn inline-flex items-center justify-center gap-1.5 py-gutter-sm rounded-full bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface font-label text-label-md transition-colors';
+        const idleCls = 'theme-seg-btn inline-flex items-center justify-center gap-1.5 py-gutter-sm rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md transition-colors';
+        setDarkBtn.className = isDark ? activeCls : idleCls;
+        setLightBtn.className = isDark ? idleCls : activeCls;
+      }
+
+      try {
+        const storedTheme = localStorage.getItem('pocket-theme');
+        if (storedTheme === 'light') root.classList.remove('dark');
+        else root.classList.add('dark');
+      } catch (e) {}
+      syncThemeUI();
+
+      function setTheme(dark) {
+        root.classList.toggle('dark', dark);
+        try { localStorage.setItem('pocket-theme', dark ? 'dark' : 'light'); } catch (e) {}
+        syncThemeUI();
+      }
+      themeBtn.addEventListener('click', () => setTheme(!root.classList.contains('dark')));
+      if (footerThemeBtn) footerThemeBtn.addEventListener('click', () => setTheme(!root.classList.contains('dark')));
+      setLightBtn.addEventListener('click', () => setTheme(false));
+      setDarkBtn.addEventListener('click', () => setTheme(true));
+
+      // Privacy Masking
+      const privacyBtn = document.getElementById('privacyToggleBtn');
+      const footerPrivacyBtn = document.getElementById('footerPrivacyBtn');
+      const settingsPrivacyBtn = document.getElementById('settingsPrivacyBtn');
+      let masked = false;
+      try { masked = localStorage.getItem('pocket-privacy') === '1'; } catch (e) {}
+
+      function applyMask() {
+        privacyBtn.querySelector('span').textContent = masked ? 'visibility_off' : 'visibility';
+        if (footerPrivacyBtn) {
+          footerPrivacyBtn.querySelector('span.material-symbols-outlined').textContent = masked ? 'visibility_off' : 'visibility';
+          footerPrivacyBtn.querySelector('span:last-child').textContent = masked ? 'Unhide' : 'Hide';
+        }
+        if (settingsPrivacyBtn) settingsPrivacyBtn.textContent = masked ? 'Unhide' : 'Hide';
+        document.querySelectorAll('.privacy-amount').forEach(el => {
+          el.textContent = masked ? '৳•••••' : (el.dataset.raw || el.textContent);
+        });
+      }
+      applyMask();
+      function togglePrivacy() {
+        masked = !masked;
+        try { localStorage.setItem('pocket-privacy', masked ? '1' : '0'); } catch (e) {}
+        applyMask();
+      }
+      privacyBtn.addEventListener('click', togglePrivacy);
+      if (footerPrivacyBtn) footerPrivacyBtn.addEventListener('click', togglePrivacy);
+      if (settingsPrivacyBtn) settingsPrivacyBtn.addEventListener('click', togglePrivacy);
+
+      // Groq Config with Mandatory Two-Step Confirmation
+      const groqKeyInput = document.getElementById('groqKeyInput');
+      const groqEndpointInput = document.getElementById('groqEndpointInput');
+      const llmSelect = document.getElementById('llmModelSelect');
+      const speechSelect = document.getElementById('speechModelSelect');
+      const groqSaveBadge = document.getElementById('groqSaveBadge');
+      let savedCfg = {
+        key: groqKeyInput.value,
+        endpoint: groqEndpointInput.value,
+        llm: llmSelect.value,
+        speech: speechSelect.value
+      };
+      try {
+        if (localStorage.getItem('pocket-groq-key')) { groqKeyInput.value = localStorage.getItem('pocket-groq-key'); savedCfg.key = groqKeyInput.value; }
+        if (localStorage.getItem('pocket-groq-endpoint')) { groqEndpointInput.value = localStorage.getItem('pocket-groq-endpoint'); savedCfg.endpoint = groqEndpointInput.value; }
+        if (localStorage.getItem('pocket-groq-model')) { llmSelect.value = localStorage.getItem('pocket-groq-model'); savedCfg.llm = llmSelect.value; }
+        if (localStorage.getItem('pocket-groq-speech')) { speechSelect.value = localStorage.getItem('pocket-groq-speech'); savedCfg.speech = speechSelect.value; }
+      } catch (e) {}
+
+      document.getElementById('toggleKeyVisBtn').addEventListener('click', () => {
+        const isPwd = groqKeyInput.type === 'password';
+        groqKeyInput.type = isPwd ? 'text' : 'password';
+        document.querySelector('#toggleKeyVisBtn span').textContent = isPwd ? 'visibility_off' : 'visibility';
+      });
+
+      const cfgModal = document.getElementById('configConfirmModal');
+      const cfgStep1 = document.getElementById('cfgStep1Panel');
+      const cfgStep2 = document.getElementById('cfgStep2Panel');
+      const cfgStepLabel = document.getElementById('cfgStepLabel');
+      const cfgConfirmInput = document.getElementById('cfgConfirmInput');
+      const cfgSaveFinalBtn = document.getElementById('cfgSaveFinalBtn');
+
+      function openConfigConfirm() {
+        const rawKey = groqKeyInput.value.trim();
+        document.getElementById('cfgReviewKey').textContent = rawKey.length > 8 ? `${rawKey.slice(0, 6)}••••${rawKey.slice(-4)}` : '••••';
+        document.getElementById('cfgReviewEndpoint').textContent = groqEndpointInput.value.trim();
+        document.getElementById('cfgReviewLlm').textContent = llmSelect.value;
+        document.getElementById('cfgReviewSpeech').textContent = speechSelect.value;
+        cfgStep1.hidden = false;
+        cfgStep2.hidden = true;
+        cfgStepLabel.textContent = 'STEP 1 OF 2 • REVIEW CHANGES';
+        cfgConfirmInput.value = '';
+        cfgSaveFinalBtn.disabled = true;
+        cfgSaveFinalBtn.classList.add('opacity-40', 'cursor-not-allowed');
+        cfgModal.removeAttribute('hidden');
+      }
+
+      function cancelConfigConfirm() {
+        groqKeyInput.value = savedCfg.key;
+        groqEndpointInput.value = savedCfg.endpoint;
+        llmSelect.value = savedCfg.llm;
+        speechSelect.value = savedCfg.speech;
+        cfgModal.setAttribute('hidden', '');
+      }
+
+      document.getElementById('saveGroqConfigBtn').addEventListener('click', openConfigConfirm);
+      llmSelect.addEventListener('change', openConfigConfirm);
+      speechSelect.addEventListener('change', openConfigConfirm);
+      document.getElementById('closeCfgConfirmBtn').addEventListener('click', cancelConfigConfirm);
+      document.getElementById('cfgCancelBtn').addEventListener('click', cancelConfigConfirm);
+      document.getElementById('cfgNextBtn').addEventListener('click', () => {
+        cfgStep1.hidden = true;
+        cfgStep2.hidden = false;
+        cfgStepLabel.textContent = 'STEP 2 OF 2 • TYPE CONFIRM';
+        cfgConfirmInput.focus();
+      });
+      document.getElementById('cfgBackBtn').addEventListener('click', () => {
+        cfgStep2.hidden = true;
+        cfgStep1.hidden = false;
+        cfgStepLabel.textContent = 'STEP 1 OF 2 • REVIEW CHANGES';
+      });
+      cfgConfirmInput.addEventListener('input', () => {
+        const ok = cfgConfirmInput.value.trim().toUpperCase() === 'CONFIRM';
+        cfgSaveFinalBtn.disabled = !ok;
+        cfgSaveFinalBtn.classList.toggle('opacity-40', !ok);
+        cfgSaveFinalBtn.classList.toggle('cursor-not-allowed', !ok);
+      });
+      cfgSaveFinalBtn.addEventListener('click', () => {
+        if (cfgSaveFinalBtn.disabled) return;
+        savedCfg = {
+          key: groqKeyInput.value.trim(),
+          endpoint: groqEndpointInput.value.trim(),
+          llm: llmSelect.value,
+          speech: speechSelect.value
+        };
+        try {
+          localStorage.setItem('pocket-groq-key', savedCfg.key);
+          localStorage.setItem('pocket-groq-endpoint', savedCfg.endpoint);
+          localStorage.setItem('pocket-groq-model', savedCfg.llm);
+          localStorage.setItem('pocket-groq-speech', savedCfg.speech);
+        } catch (e) {}
+        cfgModal.setAttribute('hidden', '');
+        groqSaveBadge.classList.remove('hidden');
+        setTimeout(() => groqSaveBadge.classList.add('hidden'), 2400);
+      });
+
+      // 4-Step Backup & Restore Wizard
+      let wizFmt = 'json';
+      let wizMode = 'backup';
+      let wizRestoredText = '';
+      const stepPill = document.getElementById('wizardStepPill');
+      const wizPanels = [1, 2, 3, 4].map(n => document.getElementById(`wizStep${n}`));
+      const wizBars = [1, 2, 3, 4].map(n => document.getElementById(`wizBar${n}`));
+
+      function goWizStep(step) {
+        stepPill.textContent = `STEP ${step} / 4`;
+        wizPanels.forEach((p, i) => { p.hidden = (i + 1 !== step); });
+        wizBars.forEach((b, i) => {
+          b.className = i < step
+            ? 'h-1.5 rounded-full bg-light-primary dark:bg-dark-primary'
+            : 'h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high';
+        });
+        if (step === 3) {
+          document.getElementById('wizCheckSummary').textContent = `${wizFmt.toUpperCase()} ${wizMode === 'backup' ? 'Export' : 'Restore'} • ${document.getElementById('wizScopeSelect').value} Ready`;
+        }
+        if (step === 4) {
+          document.getElementById('wizExecuteLabel').textContent = wizMode === 'backup'
+            ? `Download Verified ${wizFmt.toUpperCase()} Backup`
+            : `Restore Verified ${wizFmt.toUpperCase()} Archive`;
+        }
+      }
+
+      document.querySelectorAll('.wiz-fmt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          wizFmt = btn.dataset.fmt;
+          document.querySelectorAll('.wiz-fmt-btn').forEach(b => {
+            b.className = 'wiz-fmt-btn py-gutter-sm px-gutter-md rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md flex items-center justify-center gap-1.5';
+          });
+          btn.className = 'wiz-fmt-btn py-gutter-sm px-gutter-md rounded-lg bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface font-label text-label-md flex items-center justify-center gap-1.5';
+        });
+      });
+      document.querySelectorAll('.wiz-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          wizMode = btn.dataset.mode;
+          document.querySelectorAll('.wiz-mode-btn').forEach(b => {
+            b.className = 'wiz-mode-btn py-gutter-sm px-gutter-md rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md';
+          });
+          btn.className = 'wiz-mode-btn py-gutter-sm px-gutter-md rounded-lg bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md';
+        });
+      });
+
+      document.getElementById('wizNext1Btn').addEventListener('click', () => goWizStep(2));
+      document.getElementById('wizBack2Btn').addEventListener('click', () => goWizStep(1));
+      document.getElementById('wizNext2Btn').addEventListener('click', () => goWizStep(3));
+      document.getElementById('wizBack3Btn').addEventListener('click', () => goWizStep(2));
+      document.getElementById('wizNext3Btn').addEventListener('click', () => goWizStep(4));
+      document.getElementById('wizResetBtn').addEventListener('click', () => {
+        document.getElementById('wizDoneStatus').classList.add('hidden');
+        goWizStep(1);
+      });
+
+      const wizFileInput = document.getElementById('wizFileInput');
+      document.getElementById('wizPickFileBtn').addEventListener('click', () => wizFileInput.click());
+      wizFileInput.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        document.getElementById('wizFileLabel').textContent = f.name;
+        const r = new FileReader();
+        r.onload = () => { wizRestoredText = String(r.result || ''); };
+        r.readAsText(f);
+      });
+
+      document.getElementById('wizExecuteBtn').addEventListener('click', () => {
+        const doneEl = document.getElementById('wizDoneStatus');
+        if (wizMode === 'backup') {
+          let dbObj = { balance: 2109000, transactions: [] };
+          try { dbObj = JSON.parse(localStorage.getItem('pocket-db-v1') || 'null') || dbObj; } catch (e) {}
+          const content = wizFmt === 'json'
+            ? JSON.stringify({ app: 'POCKET', scope: document.getElementById('wizScopeSelect').value, exportedAt: new Date().toISOString(), ledger: dbObj }, null, 2)
+            : ['id,title,meta,amount,type', ...(dbObj.transactions || []).map(t => `${t.id},"${t.title}","${t.meta}",${t.amount},${t.type}`)].join('\n');
+          const blob = new Blob([content], { type: wizFmt === 'json' ? 'application/json' : 'text/csv;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `pocket-backup-${new Date().toISOString().slice(0, 10)}.${wizFmt}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 500);
+          doneEl.textContent = `${wizFmt.toUpperCase()} backup downloaded`;
+        } else {
+          if (wizRestoredText && wizFmt === 'json') {
+            try {
+              const p = JSON.parse(wizRestoredText);
+              localStorage.setItem('pocket-db-v1', JSON.stringify(p.ledger || p));
+            } catch (e) {}
+          }
+          doneEl.textContent = `${wizFmt.toUpperCase()} archive restored`;
+        }
+        doneEl.classList.remove('hidden');
+      });
+
+      // Trash Bin: One-Click Recovery & Multi-Step Deletion
+      const trashList = document.getElementById('trashList');
+      const trashBadge = document.getElementById('trashCountBadge');
+      const trashStatus = document.getElementById('trashActionStatus');
+      const trashDelModal = document.getElementById('trashDeleteModal');
+      const trashStep1 = document.getElementById('trashDelStep1');
+      const trashStep2 = document.getElementById('trashDelStep2');
+      const trashStepLabel = document.getElementById('trashDelStepLabel');
+      const trashDelInput = document.getElementById('trashDelInput');
+      const trashDelConfirmBtn = document.getElementById('trashDelConfirmBtn');
+      let pendingTrashFn = null;
+
+      function updateTrashCount() {
+        const count = trashList.querySelectorAll('.trash-row').length;
+        trashBadge.textContent = `${count} ITEMS`;
+      }
+      function showTrashMsg(msg) {
+        trashStatus.textContent = msg;
+        trashStatus.classList.remove('hidden');
+        setTimeout(() => trashStatus.classList.add('hidden'), 2400);
+      }
+
+      trashList.addEventListener('click', (e) => {
+        const recBtn = e.target.closest('.recover-trash-btn');
+        if (recBtn) {
+          const row = recBtn.closest('.trash-row');
+          if (row) {
+            try {
+              const db = JSON.parse(localStorage.getItem('pocket-db-v1') || 'null') || { balance: 2109000, transactions: [] };
+              db.transactions.unshift({
+                id: Date.now(),
+                title: row.dataset.title || 'Recovered Entry',
+                meta: 'Recovered from Trash',
+                amount: Number(row.dataset.amount) || 0,
+                type: 'expense',
+                icon: 'restore',
+                badgeClass: 'bg-light-positive-container dark:bg-dark-positive-container text-positive'
+              });
+              localStorage.setItem('pocket-db-v1', JSON.stringify(db));
+            } catch (err) {}
+            row.remove();
+            updateTrashCount();
+            showTrashMsg(`Recovered "${row.dataset.title}" to Ledger`);
+          }
+          return;
+        }
+        const delBtn = e.target.closest('.perm-delete-btn');
+        if (delBtn) {
+          const row = delBtn.closest('.trash-row');
+          if (!row) return;
+          openTrashDelete(`Permanently delete "${row.dataset.title}"? This cannot be recovered.`, () => {
+            row.remove();
+            updateTrashCount();
+            showTrashMsg('Item permanently deleted');
+          });
+        }
+      });
+
+      function openTrashDelete(desc, onConfirm) {
+        pendingTrashFn = onConfirm;
+        trashStep1.hidden = false;
+        trashStep2.hidden = true;
+        trashStepLabel.textContent = 'STEP 1 OF 2 • CONFIRM IMPACT';
+        document.getElementById('trashDelDesc').textContent = desc;
+        trashDelInput.value = '';
+        trashDelConfirmBtn.disabled = true;
+        trashDelConfirmBtn.classList.add('opacity-40', 'cursor-not-allowed');
+        trashDelModal.removeAttribute('hidden');
+      }
+      function closeTrashDelete() {
+        trashDelModal.setAttribute('hidden', '');
+        pendingTrashFn = null;
+      }
+
+      document.getElementById('emptyTrashBtn').addEventListener('click', () => {
+        openTrashDelete('Permanently empty all items in the Trash Bin? This cannot be undone.', () => {
+          trashList.innerHTML = '';
+          updateTrashCount();
+          showTrashMsg('Trash Bin emptied');
+        });
+      });
+      document.getElementById('closeTrashDelBtn').addEventListener('click', closeTrashDelete);
+      document.getElementById('trashDelCancelBtn').addEventListener('click', closeTrashDelete);
+      document.getElementById('trashDelNextBtn').addEventListener('click', () => {
+        trashStep1.hidden = true;
+        trashStep2.hidden = false;
+        trashStepLabel.textContent = 'STEP 2 OF 2 • TYPE DELETE';
+        trashDelInput.focus();
+      });
+      document.getElementById('trashDelBackBtn').addEventListener('click', () => {
+        trashStep2.hidden = true;
+        trashStep1.hidden = false;
+        trashStepLabel.textContent = 'STEP 1 OF 2 • CONFIRM IMPACT';
+      });
+      trashDelInput.addEventListener('input', () => {
+        const ok = trashDelInput.value.trim().toUpperCase() === 'DELETE';
+        trashDelConfirmBtn.disabled = !ok;
+        trashDelConfirmBtn.classList.toggle('opacity-40', !ok);
+        trashDelConfirmBtn.classList.toggle('cursor-not-allowed', !ok);
+      });
+      trashDelConfirmBtn.addEventListener('click', () => {
+        if (!pendingTrashFn || trashDelConfirmBtn.disabled) return;
+        pendingTrashFn();
+        closeTrashDelete();
+      });
+    })();
+  </script>
+
+
+</body></html>

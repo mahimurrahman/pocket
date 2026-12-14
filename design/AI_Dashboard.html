@@ -1,0 +1,798 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POCKET — AI Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="bd6f8d2695676709===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'positive': '#15803D',
+        'on-positive': '#FFFFFF',
+        'negative': '#DC2626',
+        'on-negative': '#FFFFFF',
+        'sapphire': '#052668',
+        'sapphire-bright': '#0A46B0',
+        'on-sapphire': '#FFFFFF',
+        'ai-indigo': '#4F46E5',
+        'ai-cyan': '#06B6D4',
+        'on-ai': '#FFFFFF',
+        'ai-container': '#EEF2FF',
+        'on-ai-container': '#312E81',
+        'dark-ai-container': '#1E1B4B',
+        'dark-on-ai-container': '#C7D2FE',
+        'amber-badge': '#FDE68A',
+        'on-amber-badge': '#78350F',
+        'light-primary': '#0A46B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBEAFE',
+        'light-on-primary-container': '#052668',
+        'light-secondary': '#16A34A',
+        'light-on-secondary': '#272727',
+        'light-secondary-container': '#DCFCE7',
+        'light-on-secondary-container': '#14532D',
+        'light-tertiary': '#D97706',
+        'light-on-tertiary': '#2A2A2A',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#78350F',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-positive-container': '#DCFCE7',
+        'light-on-positive-container': '#14532D',
+        'light-negative-container': '#FEE2E2',
+        'light-on-negative-container': '#7F1D1D',
+        'light-background': '#F4F7FA',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F4F7FA',
+        'light-surface-dim': '#E2E8F0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#EEF2F6',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#E2E8F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-inverse-surface': '#0F172A',
+        'light-inverse-on-surface': '#F8FAFC',
+        'light-inverse-primary': '#93C5FD',
+        'dark-primary': '#60A5FA',
+        'dark-on-primary': '#041E4E',
+        'dark-primary-container': '#0A46B0',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#4ADE80',
+        'dark-on-secondary': '#052E16',
+        'dark-secondary-container': '#14532D',
+        'dark-on-secondary-container': '#DCFCE7',
+        'dark-tertiary': '#FBBF24',
+        'dark-on-tertiary': '#451A03',
+        'dark-tertiary-container': '#78350F',
+        'dark-on-tertiary-container': '#FEF3C7',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-positive-container': '#06361B',
+        'dark-on-positive-container': '#86EFAC',
+        'dark-negative-container': '#450A0A',
+        'dark-on-negative-container': '#FCA5A5',
+        'dark-background': '#0B1120',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0B1120',
+        'dark-surface-dim': '#070B14',
+        'dark-surface-bright': '#1E293B',
+        'dark-surface-container-lowest': '#070B14',
+        'dark-surface-container-low': '#111827',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-high': '#273549',
+        'dark-surface-container-highest': '#334155',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#1E293B',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#1E293B',
+        'dark-inverse-surface': '#F8FAFC',
+        'dark-inverse-on-surface': '#0F172A',
+        'dark-inverse-primary': '#0A46B0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '22px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.03em', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.03em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'headline-md': ['19px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '22px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '15px', letterSpacing: '0.03em', fontWeight: '600' }],
+        'metric-mono': ['14px', { lineHeight: '18px', letterSpacing: '0.01em', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '140ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Spline+Sans+Mono:wght@400;500;600;700&amp;family=Noto+Sans+Bengali:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter { animation: fadeSlideUp 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.4); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-bar.playing { animation: wavePulse 750ms ease-in-out infinite; transform-origin: center; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container">
+
+  <div class="relative min-h-screen max-w-[412px] mx-auto flex flex-col pb-28 bg-gradient-to-b from-light-primary-container/35 via-light-surface to-light-surface dark:from-sapphire/25 dark:via-dark-surface dark:to-dark-surface">
+
+    <!-- Shared Frosted Sticky Header -->
+    <header class="sticky top-0 z-30 bg-light-surface/85 dark:bg-dark-surface/85 backdrop-blur-md px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-sapphire to-sapphire-bright text-on-sapphire flex items-center justify-center shrink-0 shadow-sm">
+          <span class="font-headline text-headline-sm" data-design-text-token="headline-sm">P</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <div class="flex items-center gap-1">
+            <span class="font-headline text-body-lg font-bold text-light-on-surface dark:text-dark-on-surface tracking-tight" data-design-text-token="body-lg">POCKET</span>
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[9px] leading-none shrink-0 text-light-on-surface dark:text-dark-on-surface">
+              <span class="w-1.5 h-1.5 rounded-full bg-positive"></span>
+              <span>Local Active</span>
+            </span>
+          </div>
+          <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Personal AI Ledger</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="privacyToggleBtn" type="button" aria-label="Toggle privacy mask" class="w-8 h-8 rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface shadow-sm active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-body-md">visibility</span>
+        </button>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle light and dark theme" class="w-8 h-8 rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface shadow-sm active:scale-95 transition-transform">
+          <span id="themeToggleIcon" class="material-symbols-outlined text-body-md">dark_mode</span>
+        </button>
+        <button id="settingsBtn" type="button" aria-label="Profile and AI settings" class="w-8 h-8 rounded-full bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface flex items-center justify-center shadow-sm active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-body-md">person</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main AI Dashboard Content -->
+    <main class="flex-1 px-page-margin pt-gutter-md flex flex-col gap-gutter-lg">
+
+      <!-- Page Title & Groq Engine Bar -->
+      <section class="flex flex-col gap-gutter-sm animate-enter">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="font-mono text-label-sm uppercase text-ai-indigo dark:text-ai-cyan">GROQ INTELLIGENCE</span>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">AI Dashboard</h1>
+          </div>
+          <a href="../ai/AiCopilot.html" class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded-full bg-gradient-to-r from-sapphire to-ai-indigo text-on-ai font-label text-label-md shadow-sm active:scale-95 transition-transform shrink-0">
+            <span class="material-symbols-outlined text-body-md">mic</span>
+            <span>Voice Copilot</span>
+          </a>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 rounded-lg bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm">
+          <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-light-on-surface dark:text-dark-on-surface truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-ai-cyan shrink-0"></span>
+            <span id="activeModelLabel" class="truncate">Groq • Llama 3.3 70B</span>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container font-mono text-[10px] shrink-0">
+            <span class="material-symbols-outlined text-body-sm">shield_lock</span>
+            <span>Permission Guard ON</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Interactive Daily / Weekly / Monthly Tabs -->
+      <div role="tablist" aria-label="AI Summary Horizon" class="grid grid-cols-3 p-1 rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant backdrop-blur-md gap-1 shadow-sm animate-enter" style="animation-delay: 40ms;">
+        <button role="tab" aria-selected="true" data-horizon="daily" class="ai-horizon-tab py-2 rounded-full font-label text-label-md bg-gradient-to-r from-sapphire to-sapphire-bright text-on-sapphire shadow-sm transition-colors">Daily</button>
+        <button role="tab" aria-selected="false" data-horizon="weekly" class="ai-horizon-tab py-2 rounded-full font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors">Weekly</button>
+        <button role="tab" aria-selected="false" data-horizon="monthly" class="ai-horizon-tab py-2 rounded-full font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors">Monthly</button>
+      </div>
+
+      <!-- Spoken AI Financial Summary Card -->
+      <article class="rounded-xl p-[1.5px] bg-gradient-to-br from-sapphire-bright via-ai-indigo to-ai-cyan shadow-md animate-enter" style="animation-delay: 80ms;">
+        <div class="rounded-[20.5px] bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <button id="speakSummaryBtn" type="button" aria-label="Play spoken AI summary" class="w-10 h-10 rounded-full bg-gradient-to-br from-sapphire-bright via-ai-indigo to-ai-cyan text-on-ai flex items-center justify-center shadow-md active:scale-95 transition-transform shrink-0">
+                <span id="speakIcon" class="material-symbols-outlined text-headline-sm" style="font-variation-settings: &#39;FILL&#39; 1;">volume_up</span>
+              </button>
+              <div class="min-w-0">
+                <p id="spokenTitle" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface truncate">Daily Spoken Briefing</p>
+                <p id="spokenSubtitle" class="font-mono text-[11px] text-ai-indigo dark:text-ai-cyan truncate">Tap to hear AI voice summary</p>
+              </div>
+            </div>
+            <div class="inline-flex p-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shrink-0">
+              <button type="button" data-voice-lang="en" class="voice-lang-btn px-2 py-0.5 rounded-full bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface font-mono text-[10px]">EN</button>
+              <button type="button" data-voice-lang="bn" class="voice-lang-btn px-2 py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-[10px]" style="font-family: &#39;Noto Sans Bengali&#39;, sans-serif;">বাংলা</button>
+            </div>
+          </div>
+
+          <!-- Voice Waveform Visualizer -->
+          <div class="rounded-lg bg-ai-container/50 dark:bg-dark-ai-container/50 border border-ai-indigo/20 px-gutter-md py-gutter-sm flex items-center gap-3">
+            <div id="audioWaveBars" class="flex items-center gap-1 h-7 shrink-0" aria-hidden="true">
+              <span class="w-1 h-3 rounded-full bg-sapphire-bright wave-bar" style="animation-delay: 0ms;"></span>
+              <span class="w-1 h-6 rounded-full bg-ai-indigo wave-bar" style="animation-delay: 120ms;"></span>
+              <span class="w-1 h-4 rounded-full bg-ai-cyan wave-bar" style="animation-delay: 240ms;"></span>
+              <span class="w-1 h-7 rounded-full bg-ai-indigo wave-bar" style="animation-delay: 360ms;"></span>
+              <span class="w-1 h-3 rounded-full bg-sapphire-bright wave-bar" style="animation-delay: 480ms;"></span>
+              <span class="w-1 h-5 rounded-full bg-ai-cyan wave-bar" style="animation-delay: 180ms;"></span>
+            </div>
+            <p id="spokenTranscript" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface leading-relaxed text-pretty" style="font-family: &#39;Noto Sans Bengali&#39;, &#39;Plus Jakarta Sans&#39;, sans-serif;">
+              Today you spent ৳3,690 across Cash and bKash while receiving ৳25,000 into City Bank. Your net daily surplus is +৳21,310, keeping you 18% below your daily cap.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Visual AI Financial Summary Card -->
+      <article class="rounded-xl bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm animate-enter" style="animation-delay: 120ms;">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span id="visualEyebrow" class="font-mono text-label-sm uppercase text-light-primary dark:text-dark-primary">VISUAL SUMMARY • TODAY</span>
+            <h2 id="visualHeading" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Cashflow &amp; Wallet Pulse</h2>
+          </div>
+          <span id="visualScorePill" class="px-gutter-sm py-0.5 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container font-mono text-label-sm shrink-0">On Track</span>
+        </div>
+
+        <!-- 3-Column KPI Strip -->
+        <div class="grid grid-cols-3 gap-gutter-sm text-center rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-sm border border-light-outline-variant dark:border-dark-outline-variant">
+          <div>
+            <p class="font-mono text-[10px] uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">INFLOW</p>
+            <p id="aiKpiInflow" class="font-headline text-label-lg text-positive tabular-nums privacy-amount" data-raw="+৳25,000">+৳25,000</p>
+          </div>
+          <div class="border-x border-light-outline-variant dark:border-dark-outline-variant">
+            <p class="font-mono text-[10px] uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">OUTFLOW</p>
+            <p id="aiKpiOutflow" class="font-headline text-label-lg text-negative tabular-nums privacy-amount" data-raw="-৳3,690">-৳3,690</p>
+          </div>
+          <div>
+            <p class="font-mono text-[10px] uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">NET FLOW</p>
+            <p id="aiKpiNet" class="font-headline text-label-lg text-light-primary dark:text-dark-primary tabular-nums privacy-amount" data-raw="+৳21,310">+৳21,310</p>
+          </div>
+        </div>
+
+        <!-- Dynamic Visual Bars -->
+        <div id="visualBarsContainer" class="flex flex-col gap-gutter-sm"></div>
+
+        <!-- Permission-Gated AI Recommended Action -->
+        <div class="rounded-lg bg-ai-container/50 dark:bg-dark-ai-container/50 border border-ai-indigo/25 p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-ai-indigo dark:text-ai-cyan">
+              <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">auto_awesome</span>
+              <span>AI RECOMMENDED ACTION</span>
+            </span>
+            <span class="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">Requires Approval</span>
+          </div>
+          <p id="aiActionDesc" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+            Move ৳2,500 surplus from City Bank (Bank Account) into your Savings Vault?
+          </p>
+          <button id="proposeAiActionBtn" type="button" class="w-full py-gutter-sm rounded-full bg-gradient-to-r from-sapphire to-sapphire-bright text-on-sapphire font-label text-label-md flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-body-md">verified_user</span>
+            <span id="proposeAiActionLabel">Review &amp; Approve Action</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Wallet & People Ledger AI Snapshot -->
+      <section class="grid grid-cols-2 gap-gutter-md items-stretch animate-enter" style="animation-delay: 160ms;">
+        <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-2 shadow-sm">
+          <span class="font-mono text-[10px] uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">WALLET MIX (4)</span>
+          <p class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Bank + MFS + Cash</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">59% Bank • 20% bKash • 13% Nagad • 8% Cash</p>
+        </article>
+        <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-2 shadow-sm">
+          <span class="font-mono text-[10px] uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">PEOPLE LEDGER</span>
+          <p class="font-headline text-headline-sm text-positive tabular-nums privacy-amount" data-raw="+৳8,300 Net">+৳8,300 Net</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Pawna via bKash &amp; Cash tracked</p>
+        </article>
+      </section>
+
+      <!-- Persistent Footer Controls (Balance Hide/Unhide & Theme) -->
+      <footer class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-2">
+        <a href="../settings/Settings.html" class="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary truncate">POCKET • Settings</a>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="document.getElementById(&#39;privacyToggleBtn&#39;).click()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-sm active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-body-sm">visibility</span>
+            <span>Balance</span>
+          </button>
+          <button type="button" onclick="document.getElementById(&#39;themeToggleBtn&#39;).click()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-sm active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-body-sm">dark_mode</span>
+            <span>Theme</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Refined 7-Slot Floating Glass Pill Navigation Dock -->
+    <nav aria-label="Primary navigation" class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] max-w-[392px] z-40 rounded-full bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-high/95 backdrop-blur-md border border-light-outline-variant dark:border-dark-outline-variant px-2 py-1.5 shadow-xl">
+      <div class="grid grid-cols-7 items-center text-center">
+        <a href="../dashboard/Dashboard.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">grid_view</span>
+          <span class="font-mono text-[8px] uppercase">HOME</span>
+        </a>
+        <a href="../ledger/Ledger.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">receipt_long</span>
+          <span class="font-mono text-[8px] uppercase">LEDGER</span>
+        </a>
+        <a href="../ai-dashboard/AiDashboard.html" aria-current="page" class="flex flex-col items-center gap-0.5">
+          <span class="w-9 h-9 rounded-full bg-gradient-to-br from-sapphire-bright via-ai-indigo to-ai-cyan text-on-ai flex items-center justify-center shadow-sm">
+            <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;">auto_awesome</span>
+          </span>
+        </a>
+        <div class="flex justify-center relative">
+          <a href="../dashboard/Dashboard.html" aria-label="Quick add transaction" class="w-11 h-11 -mt-3 rounded-full bg-gradient-to-br from-sapphire to-sapphire-bright text-on-sapphire flex items-center justify-center shadow-lg ring-4 ring-light-surface dark:ring-dark-surface active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-headline-md">add</span>
+          </a>
+        </div>
+        <a href="../savings/Savings.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">savings</span>
+          <span class="font-mono text-[8px] uppercase">VAULT</span>
+        </a>
+        <a href="../commute/Commute.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">directions_bus</span>
+          <span class="font-mono text-[8px] uppercase">COMMUTE</span>
+        </a>
+        <a href="../analytics/Analytics.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">analytics</span>
+          <span class="font-mono text-[8px] uppercase">STATS</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Strict AI Permission Prompt Modal -->
+    <div id="aiPermissionModal" hidden class="fixed inset-0 z-50 bg-light-inverse-surface/50 backdrop-blur-sm flex items-end justify-center p-gutter-md">
+      <div class="w-full max-w-[412px] rounded-xl p-[1.5px] bg-gradient-to-br from-sapphire-bright via-ai-indigo to-ai-cyan shadow-2xl animate-enter">
+        <div class="rounded-[20.5px] bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-9 h-9 rounded-full bg-ai-container dark:bg-dark-ai-container text-ai-indigo dark:text-ai-cyan flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-headline-sm">shield_lock</span>
+              </span>
+              <div>
+                <h3 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Permission Required</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">AI cannot modify your ledger without approval</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-1.5 font-body text-body-md">
+            <div class="flex justify-between"><span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Proposed Action</span><span id="permActionTitle" class="font-semibold text-light-on-surface dark:text-dark-on-surface">Vault Allocation</span></div>
+            <div class="flex justify-between"><span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Wallet Impact</span><span id="permWalletImpact" class="font-mono text-label-sm text-light-primary dark:text-dark-primary">City Bank → Vault</span></div>
+            <div class="flex justify-between"><span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Amount</span><span id="permAmount" class="font-mono text-label-sm font-bold text-positive">৳2,500.00</span></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="denyAiPermBtn" type="button" class="py-gutter-sm rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">Deny</button>
+            <button id="approveAiPermBtn" type="button" class="py-gutter-sm rounded-full bg-gradient-to-r from-sapphire to-sapphire-bright text-on-sapphire font-label text-label-md flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-body-md">check_circle</span>
+              <span>Approve &amp; Apply</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings & AI Engine Modal -->
+    <div id="settingsModal" hidden class="fixed inset-0 z-50 bg-light-inverse-surface/40 backdrop-blur-sm flex items-end justify-center p-gutter-md">
+      <div class="w-full max-w-[412px] rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-2xl animate-enter">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Settings &amp; AI Engine</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Groq Voice/LLM &amp; Local SQLite Safety</p>
+          </div>
+          <button id="closeSettingsBtn" type="button" aria-label="Close settings" class="w-8 h-8 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-headline-sm">close</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">GROQ API KEY</span>
+            <input id="groqApiKeyInput" type="password" value="gsk_9286pocketai7482xK2" class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-mono text-body-md text-light-on-surface dark:text-dark-on-surface">
+          </label>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <label class="flex flex-col gap-1">
+              <span class="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">LLM MODEL</span>
+              <select id="groqModelSelect" class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile</option>
+                <option value="meta-llama/llama-4-scout-17b-16e-instruct">Llama 4 Scout 17B</option>
+                <option value="deepseek-r1-distill-llama-70b">DeepSeek R1 70B</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">VOICE MODEL</span>
+              <select class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                <option>Whisper Large v3 Turbo</option>
+              </select>
+            </label>
+          </div>
+          <div class="rounded-lg bg-ai-container/60 dark:bg-dark-ai-container/60 border border-ai-indigo/20 px-gutter-md py-gutter-sm flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Strict permission before AI state changes</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Locked ON for ledger safety</p>
+            </div>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container font-mono text-[10px] shrink-0">
+              <span class="material-symbols-outlined text-body-sm">lock</span>ON
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">DATA &amp; BACKUP</span>
+            <span id="backupStatus" class="hidden font-mono text-[10px] px-2 py-0.5 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container"></span>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="downloadJsonBackupBtn" type="button" class="py-gutter-sm px-gutter-md rounded-full bg-light-surface-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-body-md">data_object</span>
+              <span>Download JSON</span>
+            </button>
+            <button id="downloadCsvBackupBtn" type="button" class="py-gutter-sm px-gutter-md rounded-full bg-light-surface-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-body-md">table_view</span>
+              <span>Download CSV</span>
+            </button>
+          </div>
+          <input id="backupFileInput" type="file" accept=".json,.csv" class="hidden">
+          <button id="uploadBackupBtn" type="button" class="w-full py-gutter-sm px-gutter-md rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-body-md">upload_file</span>
+            <span>Upload JSON / CSV Backup</span>
+          </button>
+          <button type="button" class="w-full py-gutter-sm rounded-full bg-light-negative-container dark:bg-dark-negative-container text-light-on-negative-container dark:text-dark-on-negative-container font-label text-label-md">Multi-Stage Safe Data Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeToggleBtn');
+      const themeIcon = document.getElementById('themeToggleIcon');
+      try {
+        if (localStorage.getItem('pocket-theme') === 'dark') {
+          root.classList.add('dark');
+          themeIcon.textContent = 'light_mode';
+        }
+      } catch (e) {}
+      themeBtn.addEventListener('click', () => {
+        const isDark = root.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        try { localStorage.setItem('pocket-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      });
+
+      document.getElementById('settingsBtn').addEventListener('click', () => document.getElementById('settingsModal').removeAttribute('hidden'));
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').setAttribute('hidden', ''));
+
+      const groqModelSelect = document.getElementById('groqModelSelect');
+      const activeModelLabel = document.getElementById('activeModelLabel');
+      groqModelSelect.addEventListener('change', () => {
+        const txt = groqModelSelect.options[groqModelSelect.selectedIndex].text.split(' ').slice(0, 3).join(' ');
+        activeModelLabel.textContent = `Groq • ${txt}`;
+        try { localStorage.setItem('pocket-groq-model', groqModelSelect.value); } catch (e) {}
+      });
+
+      let masked = false;
+      try { masked = localStorage.getItem('pocket-privacy') === '1'; } catch (e) {}
+      const privacyBtn = document.getElementById('privacyToggleBtn');
+      function applyMask() {
+        privacyBtn.querySelector('span').textContent = masked ? 'visibility_off' : 'visibility';
+        document.querySelectorAll('.privacy-amount').forEach(el => {
+          el.textContent = masked ? '৳•••••' : (el.dataset.raw || el.textContent);
+        });
+      }
+      privacyBtn.addEventListener('click', () => {
+        masked = !masked;
+        try { localStorage.setItem('pocket-privacy', masked ? '1' : '0'); } catch (e) {}
+        applyMask();
+      });
+
+      const HORIZONS = {
+        daily: {
+          spokenTitle: 'Daily Spoken Briefing',
+          en: 'Today you spent ৳3,690 across Cash and bKash while receiving ৳25,000 into City Bank. Your net daily surplus is +৳21,310, keeping you 18% below your daily cap.',
+          bn: 'আজকে Cash ও bKash থেকে মোট ৳3,690 খরচ হয়েছে এবং City Bank-এ ৳25,000 জমা হয়েছে। আজকের নিট উদ্বৃত্ত +৳21,310।',
+          eyebrow: 'VISUAL SUMMARY • TODAY',
+          heading: 'Cashflow & Wallet Pulse',
+          pill: 'On Track',
+          inflow: '+৳25,000',
+          outflow: '-৳3,690',
+          net: '+৳21,310',
+          bars: [
+            { label: 'Grocery (bKash)', amt: '৳3,450', pct: 74, color: 'bg-negative' },
+            { label: 'Commute (Cash)', amt: '৳240', pct: 16, color: 'bg-light-tertiary dark:bg-dark-tertiary' },
+            { label: 'Freelance (Bank)', amt: '+৳25,000', pct: 92, color: 'bg-positive' }
+          ],
+          actionTitle: 'Vault Allocation',
+          actionImpact: 'City Bank → Savings Vault',
+          actionAmount: 2500,
+          actionDesc: 'Move ৳2,500 surplus from City Bank (Bank Account) into your Savings Vault?'
+        },
+        weekly: {
+          spokenTitle: 'Weekly Spoken Briefing',
+          en: 'This week your outflow totaled ৳12,450 with commute down 14% via MRT-6 and Rickshaw. Bank Accounts hold 59% of your liquid pool.',
+          bn: 'এই সপ্তাহে মোট খরচ ৳12,450 এবং commute খরচ গত সপ্তাহের চেয়ে 14% কমেছে। আপনার 59% তারল্য Bank Account-এ সংরক্ষিত আছে।',
+          eyebrow: 'VISUAL SUMMARY • 7 DAYS',
+          heading: 'Weekly Burn & Commute Pace',
+          pill: '14% Lower Burn',
+          inflow: '+৳44,200',
+          outflow: '-৳12,450',
+          net: '+৳31,750',
+          bars: [
+            { label: 'Food & Dining (bKash/Nagad)', amt: '৳5,420', pct: 62, color: 'bg-negative' },
+            { label: 'Dhaka Commute (Cash)', amt: '৳1,140', pct: 24, color: 'bg-light-primary dark:bg-dark-primary' },
+            { label: 'Client Retainers (Bank)', amt: '+৳44,200', pct: 88, color: 'bg-positive' }
+          ],
+          actionTitle: 'Record People Settlement',
+          actionImpact: 'Rafi → bKash (Pawna)',
+          actionAmount: 500,
+          actionDesc: 'Record ৳500 Pawna settlement received from Rafi into your bKash Personal wallet?'
+        },
+        monthly: {
+          spokenTitle: 'Monthly Spoken Briefing',
+          en: 'October inflow reached ৳85,400 against ৳32,150 outflow, leaving +৳53,250 net savings. Trimming 2 café trips puts you at your ৳55k target.',
+          bn: 'অক্টোবরে মোট আয় ৳85,400 এবং ব্যয় ৳32,150, নিট সঞ্চয় +৳53,250। আর মাত্র দুটি কফি ট্রিপ কমালে ৳55k লক্ষ্য পূর্ণ হবে।',
+          eyebrow: 'VISUAL SUMMARY • OCTOBER',
+          heading: 'Monthly Wealth Trajectory',
+          pill: 'Health 88/100',
+          inflow: '+৳85,400',
+          outflow: '-৳32,150',
+          net: '+৳53,250',
+          bars: [
+            { label: 'Dining & Grocery (MFS)', amt: '৳12,400', pct: 58, color: 'bg-negative' },
+            { label: 'Utilities & Rent (Bank)', amt: '৳14,900', pct: 68, color: 'bg-light-primary dark:bg-dark-primary' },
+            { label: 'Net Monthly Surplus', amt: '+৳53,250', pct: 84, color: 'bg-positive' }
+          ],
+          actionTitle: 'Monthly Vault Sweep',
+          actionImpact: 'Bank Accounts → Vault',
+          actionAmount: 10000,
+          actionDesc: 'Sweep ৳10,000 monthly surplus from Bank Accounts into your Emergency Vault?'
+        }
+      };
+
+      let currentHorizon = 'daily';
+      let voiceLang = 'en';
+      let isSpeaking = false;
+
+      function speakCurrent() {
+        const d = HORIZONS[currentHorizon];
+        const text = d[voiceLang] || d.en;
+        const bars = document.querySelectorAll('#audioWaveBars .wave-bar');
+        const subtitle = document.getElementById('spokenSubtitle');
+        const icon = document.getElementById('speakIcon');
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          if (isSpeaking) {
+            isSpeaking = false;
+            bars.forEach(b => b.classList.remove('playing'));
+            subtitle.textContent = 'Tap to hear AI voice summary';
+            icon.textContent = 'volume_up';
+            return;
+          }
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = voiceLang === 'bn' ? 'bn-BD' : 'en-US';
+          utter.onend = () => {
+            isSpeaking = false;
+            bars.forEach(b => b.classList.remove('playing'));
+            subtitle.textContent = 'Briefing complete • Tap to replay';
+            icon.textContent = 'volume_up';
+          };
+          isSpeaking = true;
+          bars.forEach(b => b.classList.add('playing'));
+          subtitle.textContent = `Speaking (${voiceLang.toUpperCase()})...`;
+          icon.textContent = 'stop_circle';
+          window.speechSynthesis.speak(utter);
+        }
+      }
+
+      function renderHorizon(key) {
+        currentHorizon = key;
+        const d = HORIZONS[key];
+        document.getElementById('spokenTitle').textContent = d.spokenTitle;
+        document.getElementById('spokenTranscript').textContent = d[voiceLang];
+        document.getElementById('visualEyebrow').textContent = d.eyebrow;
+        document.getElementById('visualHeading').textContent = d.heading;
+        document.getElementById('visualScorePill').textContent = d.pill;
+        document.getElementById('aiKpiInflow').dataset.raw = d.inflow;
+        document.getElementById('aiKpiInflow').textContent = d.inflow;
+        document.getElementById('aiKpiOutflow').dataset.raw = d.outflow;
+        document.getElementById('aiKpiOutflow').textContent = d.outflow;
+        document.getElementById('aiKpiNet').dataset.raw = d.net;
+        document.getElementById('aiKpiNet').textContent = d.net;
+        document.getElementById('aiActionDesc').textContent = d.actionDesc;
+        document.getElementById('proposeAiActionLabel').textContent = 'Review & Approve Action';
+        document.getElementById('permActionTitle').textContent = d.actionTitle;
+        document.getElementById('permWalletImpact').textContent = d.actionImpact;
+        document.getElementById('permAmount').textContent = `৳${d.actionAmount.toLocaleString('en-IN')}.00`;
+
+        const barsEl = document.getElementById('visualBarsContainer');
+        barsEl.innerHTML = d.bars.map(b => `
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between font-body text-body-sm">
+              <span class="text-light-on-surface dark:text-dark-on-surface">${b.label}</span>
+              <span class="font-mono text-label-sm tabular-nums privacy-amount" data-raw="${b.amt}">${b.amt}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
+              <div class="h-full ${b.color} rounded-full transition-all duration-300" style="width: ${b.pct}%;"></div>
+            </div>
+          </div>`).join('');
+        applyMask();
+      }
+
+      document.querySelectorAll('.ai-horizon-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.ai-horizon-tab').forEach(t => {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'ai-horizon-tab py-2 rounded-full font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'ai-horizon-tab py-2 rounded-full font-label text-label-md bg-gradient-to-r from-sapphire to-sapphire-bright text-on-sapphire shadow-sm transition-colors';
+          renderHorizon(tab.dataset.horizon);
+          speakCurrent();
+        });
+      });
+
+      document.querySelectorAll('.voice-lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          voiceLang = btn.dataset.voiceLang;
+          document.querySelectorAll('.voice-lang-btn').forEach(b => {
+            b.className = 'voice-lang-btn px-2 py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-[10px]';
+          });
+          btn.className = 'voice-lang-btn px-2 py-0.5 rounded-full bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface font-mono text-[10px]';
+          document.getElementById('spokenTranscript').textContent = HORIZONS[currentHorizon][voiceLang];
+        });
+      });
+
+      document.getElementById('speakSummaryBtn').addEventListener('click', speakCurrent);
+
+      // Strict Permission Gate
+      const permModal = document.getElementById('aiPermissionModal');
+      document.getElementById('proposeAiActionBtn').addEventListener('click', () => permModal.removeAttribute('hidden'));
+      document.getElementById('denyAiPermBtn').addEventListener('click', () => permModal.setAttribute('hidden', ''));
+      document.getElementById('approveAiPermBtn').addEventListener('click', () => {
+        const d = HORIZONS[currentHorizon];
+        try {
+          const raw = localStorage.getItem('pocket-db-v1');
+          const db = raw ? JSON.parse(raw) : { balance: 2109000, transactions: [] };
+          db.transactions.unshift({
+            id: Date.now(),
+            title: d.actionTitle,
+            meta: `Just now • ${d.actionImpact} • ✨ AI Approved`,
+            amount: currentHorizon === 'weekly' ? d.actionAmount : -d.actionAmount,
+            type: 'transfer',
+            icon: 'verified_user',
+            badgeClass: 'bg-ai-container dark:bg-dark-ai-container text-ai-indigo dark:text-dark-on-ai-container'
+          });
+          localStorage.setItem('pocket-db-v1', JSON.stringify(db));
+        } catch (e) {}
+        permModal.setAttribute('hidden', '');
+        document.getElementById('proposeAiActionLabel').textContent = 'Approved & Saved ✓';
+      });
+
+      // Data & Backup handlers
+      function showBackupStatus(msg) {
+        const el = document.getElementById('backupStatus');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+      function triggerDownload(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+      }
+      document.getElementById('downloadJsonBackupBtn').addEventListener('click', () => {
+        let ledgerData = null, commuteData = null;
+        try { ledgerData = JSON.parse(localStorage.getItem('pocket-db-v1') || 'null'); } catch (e) {}
+        try { commuteData = JSON.parse(localStorage.getItem('pocket-commute-v1') || 'null'); } catch (e) {}
+        triggerDownload(`pocket-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'POCKET', owner: 'Mahim', exportedAt: new Date().toISOString(), ledger: ledgerData, commute: commuteData }, null, 2), 'application/json');
+        showBackupStatus('JSON downloaded ✓');
+      });
+      document.getElementById('downloadCsvBackupBtn').addEventListener('click', () => {
+        let ledgerData = null;
+        try { ledgerData = JSON.parse(localStorage.getItem('pocket-db-v1') || 'null'); } catch (e) {}
+        const rows = (ledgerData && ledgerData.transactions) ? ledgerData.transactions : [];
+        const lines = rows.map(t => [t.id, `"${String(t.title || '').replace(/"/g, '""')}"`, `"${String(t.meta || '').replace(/"/g, '""')}"`, t.amount, t.type].join(','));
+        triggerDownload(`pocket-ledger-${new Date().toISOString().slice(0, 10)}.csv`, ['id,title,meta,amount,type', ...lines].join('\n'), 'text/csv;charset=utf-8');
+        showBackupStatus('CSV downloaded ✓');
+      });
+      const backupInput = document.getElementById('backupFileInput');
+      document.getElementById('uploadBackupBtn').addEventListener('click', () => backupInput.click());
+      backupInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const text = String(reader.result || '');
+            if (file.name.toLowerCase().endsWith('.json')) {
+              const parsed = JSON.parse(text);
+              if (parsed.ledger || parsed.transactions) {
+                try { localStorage.setItem('pocket-db-v1', JSON.stringify(parsed.ledger || parsed)); } catch (err) {}
+              }
+              if (parsed.commute) {
+                try { localStorage.setItem('pocket-commute-v1', JSON.stringify(parsed.commute)); } catch (err) {}
+              }
+              showBackupStatus('JSON restored ✓');
+            }
+          } catch (err) {
+            showBackupStatus('Invalid backup file');
+          }
+          backupInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      renderHorizon('daily');
+    })();
+  </script>
+
+
+</body></html>

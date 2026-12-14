@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Refined geometric folded-pocket 'P' centered inside the 66dp adaptive safe zone (21..87) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,27 C31,24.8 32.8,23 35,23 L54.5,23 C66.8,23 74.5,30.6 74.5,42.5 C74.5,54.4 66.8,62 54.5,62 L43,62 L43,79.5 C43,82 41,84 38.5,84 L35,84 C32.8,84 31,82.2 31,80 Z M43,33.5 L43,51.5 L53.5,51.5 C59.8,51.5 63.6,47.9 63.6,42.5 C63.6,37.1 59.8,33.5 53.5,33.5 Z" />
+
+    <!-- Diagonal folded pocket flap highlight at top-right of the P bowl -->
+    <path
+        android:pathData="M51,23 L70.2,23 C72.8,26.6 74.2,31.2 74.5,36.8 L51,23 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="75"
+                android:endY="37"
+                android:startX="51"
+                android:startY="23"
+                android:type="linear">
+                <item android:color="#FFBFDBFE" android:offset="0.0" />
+                <item android:color="#FF93C5FD" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft pocket fold seam shadow -->
+    <path
+        android:fillColor="#26052668"
+        android:pathData="M43,51.5 L61.5,51.5 L43,62 Z" />
+
+    <!-- Emerald-Gold glowing balance dot nestled inside the pocket opening -->
+    <path
+        android:pathData="M53.5,38.4 A4.1,4.1 0 1,1 53.49,38.4 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="58"
+                android:endY="46.5"
+                android:startX="49.5"
+                android:startY="38.4"
+                android:type="linear">
+                <item android:color="#FF4ADE80" android:offset="0.0" />
+                <item android:color="#FFFDE68A" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Minimalist Taka (৳) accent badge in the lower-right safe zone -->
+    <path
+        android:pathData="M67.5,58.5 A12.5,12.5 0 1,1 67.49,58.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="80"
+                android:endY="83.5"
+                android:startX="55"
+                android:startY="58.5"
+                android:type="linear">
+                <item android:color="#FF10B981" android:offset="0.0" />
+                <item android:color="#FF0D9488" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Crisp geometric '৳' glyph stroke inside badge -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M62.5,64.8 C64.4,63.3 66.2,64.2 66.2,66.4 L66.2,74.2 C66.2,76.4 67.9,77.6 70.1,77.3 C72.2,77 73.3,75.4 73.1,73.5 C72.9,71.9 71.5,71.2 70.1,72.1"
+        android:strokeWidth="2.4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M62.4,69.5 L72.6,69.5"
+        android:strokeWidth="2.1"
+        android:strokeColor="#FDE68A"
+        android:strokeLineCap="round" />
+</vector>

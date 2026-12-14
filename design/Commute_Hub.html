@@ -1,0 +1,750 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commute Hub — POCKET</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="bd6f8d2695676709===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'positive': '#15803D',
+        'on-positive': '#FFFFFF',
+        'negative': '#DC2626',
+        'on-negative': '#FFFFFF',
+        'sapphire': '#052668',
+        'sapphire-bright': '#0A46B0',
+        'on-sapphire': '#FFFFFF',
+        'ai-indigo': '#4F46E5',
+        'ai-cyan': '#06B6D4',
+        'on-ai': '#FFFFFF',
+        'ai-container': '#EEF2FF',
+        'on-ai-container': '#312E81',
+        'dark-ai-container': '#1E1B4B',
+        'dark-on-ai-container': '#C7D2FE',
+        'amber-badge': '#FDE68A',
+        'on-amber-badge': '#78350F',
+        'light-primary': '#0A46B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBEAFE',
+        'light-on-primary-container': '#052668',
+        'light-secondary': '#16A34A',
+        'light-on-secondary': '#272727',
+        'light-secondary-container': '#DCFCE7',
+        'light-on-secondary-container': '#14532D',
+        'light-tertiary': '#D97706',
+        'light-on-tertiary': '#2A2A2A',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#78350F',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-positive-container': '#DCFCE7',
+        'light-on-positive-container': '#14532D',
+        'light-negative-container': '#FEE2E2',
+        'light-on-negative-container': '#7F1D1D',
+        'light-background': '#F4F7FA',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F4F7FA',
+        'light-surface-dim': '#E2E8F0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#EEF2F6',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-surface-variant': '#E2E8F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-inverse-surface': '#0F172A',
+        'light-inverse-on-surface': '#F8FAFC',
+        'light-inverse-primary': '#93C5FD',
+        'dark-primary': '#60A5FA',
+        'dark-on-primary': '#041E4E',
+        'dark-primary-container': '#0A46B0',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#4ADE80',
+        'dark-on-secondary': '#052E16',
+        'dark-secondary-container': '#14532D',
+        'dark-on-secondary-container': '#DCFCE7',
+        'dark-tertiary': '#FBBF24',
+        'dark-on-tertiary': '#451A03',
+        'dark-tertiary-container': '#78350F',
+        'dark-on-tertiary-container': '#FEF3C7',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-positive-container': '#06361B',
+        'dark-on-positive-container': '#86EFAC',
+        'dark-negative-container': '#450A0A',
+        'dark-on-negative-container': '#FCA5A5',
+        'dark-background': '#0B1120',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0B1120',
+        'dark-surface-dim': '#070B14',
+        'dark-surface-bright': '#1E293B',
+        'dark-surface-container-lowest': '#070B14',
+        'dark-surface-container-low': '#111827',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-high': '#273549',
+        'dark-surface-container-highest': '#334155',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#1E293B',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#1E293B',
+        'dark-inverse-surface': '#F8FAFC',
+        'dark-inverse-on-surface': '#0F172A',
+        'dark-inverse-primary': '#0A46B0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '22px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.03em', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.03em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'headline-md': ['19px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '22px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-md': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '15px', letterSpacing: '0.03em', fontWeight: '600' }],
+        'metric-mono': ['14px', { lineHeight: '18px', letterSpacing: '0.01em', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '140ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter { animation: fadeSlideUp 360ms cubic-bezier(0.2, 0, 0, 1) both; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-200">
+  <div class="min-h-screen w-full max-w-[412px] mx-auto flex flex-col bg-gradient-to-b from-light-primary-container/35 via-light-surface to-light-tertiary-container/25 dark:from-dark-surface dark:via-dark-surface dark:to-dark-surface relative pb-28">
+
+    <!-- Shared Decluttered Frosted Sticky Header -->
+    <header class="sticky top-0 z-30 bg-light-surface/85 dark:bg-dark-surface/85 backdrop-blur-md px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-sapphire to-sapphire-bright text-on-sapphire flex items-center justify-center shrink-0 shadow-sm">
+          <span class="font-headline text-headline-sm">P</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <div class="flex items-center gap-1">
+            <span class="font-headline text-body-lg font-bold text-light-on-surface dark:text-dark-on-surface tracking-tight">POCKET</span>
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-[9px] leading-none shrink-0 text-light-on-surface dark:text-dark-on-surface">
+              <span class="w-1.5 h-1.5 rounded-full bg-positive"></span>
+              <span>Active</span>
+            </span>
+          </div>
+          <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Personal AI Ledger</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="privacyToggleBtn" type="button" aria-label="Toggle privacy mask" class="w-8 h-8 rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface shadow-sm active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-body-md">visibility</span>
+        </button>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle light and dark theme" class="w-8 h-8 rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface shadow-sm active:scale-95 transition-transform">
+          <span id="themeToggleIcon" class="material-symbols-outlined text-body-md">dark_mode</span>
+        </button>
+        <button id="settingsBtn" type="button" aria-label="Profile and AI settings" class="w-8 h-8 rounded-full bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface flex items-center justify-center shadow-sm active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-body-md">person</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Commute Hub Content -->
+    <main class="flex-1 px-page-margin pt-gutter-sm flex flex-col gap-gutter-lg">
+
+      <!-- Page Title -->
+      <section class="flex flex-col gap-1">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-mono text-label-sm uppercase text-light-primary dark:text-dark-primary">DHAKA MOBILITY PULSE</span>
+          <span class="px-gutter-sm py-0.5 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container font-mono text-label-sm">● MRT-6 Active</span>
+        </div>
+        <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Dhaka Commute Hub</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Real-time intra-city ledger, micro-fares &amp; modal breakdown.</p>
+      </section>
+
+      <!-- 2x2 KPI Grid -->
+      <section class="grid grid-cols-2 gap-gutter-md items-stretch">
+        <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-1 shadow-sm animate-enter">
+          <span class="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">TODAY</span>
+          <p id="commuteTodayAmt" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums privacy-amount" data-raw="৳340.00">৳340.00</p>
+          <p id="commuteTodayTrips" class="font-body text-body-sm text-positive">↘ 4 Trips today</p>
+        </article>
+
+        <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-1 shadow-sm animate-enter" style="animation-delay: 40ms;">
+          <span class="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">THIS MONTH</span>
+          <p id="commuteMonthAmt" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums privacy-amount" data-raw="৳4,850.00">৳4,850.00</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Target: ৳6,000</p>
+        </article>
+
+        <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-1 shadow-sm animate-enter" style="animation-delay: 80ms;">
+          <span class="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">DAILY AVG</span>
+          <p class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums privacy-amount" data-raw="৳162.00">৳162.00</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Past 30 days</p>
+        </article>
+
+        <article class="rounded-xl bg-gradient-to-br from-sapphire to-sapphire-bright text-on-sapphire p-gutter-md flex flex-col justify-between gap-1 shadow-md animate-enter" style="animation-delay: 120ms;">
+          <span class="font-mono text-label-sm uppercase opacity-80">MOST COMMON</span>
+          <p class="font-headline text-headline-md tabular-nums">৳30 Rickshaw</p>
+          <p class="font-body text-body-sm opacity-80">38% of all trips</p>
+        </article>
+      </section>
+
+      <!-- 1-Tap Commute Logger -->
+      <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm animate-enter" style="animation-delay: 140ms;">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">1-Tap Commute Logger</h2>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <a href="../ai/AiCopilot.html" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-ai-container dark:bg-dark-ai-container text-on-ai-container dark:text-dark-on-ai-container font-mono text-label-sm">
+              <span class="material-symbols-outlined text-body-sm">mic</span>
+              <span>Voice Log</span>
+            </a>
+            <span class="px-gutter-sm py-0.5 rounded-full bg-amber-badge text-on-amber-badge font-mono text-label-sm">Quick Entry</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">SELECT TRANSIT MODE</span>
+          <div class="grid grid-cols-3 gap-gutter-sm">
+            <button type="button" data-mode="Rickshaw" data-icon="pedal_bike" class="mode-btn rounded-lg py-gutter-sm px-2 bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface flex flex-col items-center gap-1 font-label text-label-md active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-headline-sm">pedal_bike</span><span>Rickshaw</span>
+            </button>
+            <button type="button" data-mode="Metro MRT-6" data-icon="train" class="mode-btn rounded-lg py-gutter-sm px-2 bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface flex flex-col items-center gap-1 font-label text-label-md active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-headline-sm">train</span><span>Metro Rail</span>
+            </button>
+            <button type="button" data-mode="Bus" data-icon="directions_bus" class="mode-btn rounded-lg py-gutter-sm px-2 bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface flex flex-col items-center gap-1 font-label text-label-md active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-headline-sm">directions_bus</span><span>Bus</span>
+            </button>
+            <button type="button" data-mode="CNG Auto" data-icon="local_taxi" class="mode-btn rounded-lg py-gutter-sm px-2 bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface flex flex-col items-center gap-1 font-label text-label-md active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-headline-sm">local_taxi</span><span>CNG Auto</span>
+            </button>
+            <button type="button" data-mode="Ride Share" data-icon="two_wheeler" class="mode-btn rounded-lg py-gutter-sm px-2 bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface flex flex-col items-center gap-1 font-label text-label-md active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-headline-sm">two_wheeler</span><span>Ride Share</span>
+            </button>
+            <button type="button" data-mode="Walk / Train" data-icon="directions_walk" class="mode-btn rounded-lg py-gutter-sm px-2 bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface flex flex-col items-center gap-1 font-label text-label-md active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-headline-sm">directions_walk</span><span>Walk / Train</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">MICRO-FARE CHIPS (BDT)</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Tap to fill</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs overflow-x-auto no-scrollbar">
+            <button type="button" data-fare="10" class="fare-chip px-gutter-md py-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-mono text-label-md shrink-0 active:scale-95 transition-transform">৳10</button>
+            <button type="button" data-fare="20" class="fare-chip px-gutter-md py-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-mono text-label-md shrink-0 active:scale-95 transition-transform">৳20</button>
+            <button type="button" data-fare="30" class="fare-chip px-gutter-md py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-mono text-label-md font-bold shrink-0 active:scale-95 transition-transform">৳30</button>
+            <button type="button" data-fare="40" class="fare-chip px-gutter-md py-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-mono text-label-md shrink-0 active:scale-95 transition-transform">৳40</button>
+            <button type="button" data-fare="50" class="fare-chip px-gutter-md py-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-mono text-label-md shrink-0 active:scale-95 transition-transform">৳50</button>
+            <button type="button" data-fare="60" class="fare-chip px-gutter-md py-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-mono text-label-md shrink-0 active:scale-95 transition-transform">৳60</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Custom ৳</span>
+            <input id="customFareInput" type="number" value="30" class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-sm font-mono text-metric-mono text-light-on-surface dark:text-dark-on-surface">
+          </label>
+          <label class="col-span-2 flex flex-col gap-1">
+            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Route / Stoppage Note</span>
+            <input id="routeNoteInput" type="text" placeholder="Dhanmondi 27 to Farmgate" class="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+          </label>
+        </div>
+
+        <button id="logCommuteBtn" type="button" class="w-full py-gutter-md rounded-full bg-gradient-to-r from-sapphire to-sapphire-bright text-on-sapphire font-label text-label-lg flex items-center justify-center gap-gutter-sm shadow-md active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-headline-sm">add_circle</span>
+          <span id="logCommuteLabel">Log Commute (৳30)</span>
+        </button>
+      </article>
+
+      <!-- Modal Spend Share -->
+      <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm animate-enter" style="animation-delay: 180ms;">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Modal Spend Share</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Distribution by transport type</p>
+          </div>
+          <span id="modalShareTotal" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums shrink-0 privacy-amount" data-raw="৳4,850">৳4,850</span>
+        </div>
+
+        <div class="w-full h-2.5 rounded-full overflow-hidden flex gap-0.5 bg-light-surface-container dark:bg-dark-surface-container">
+          <div class="h-full bg-positive rounded-l-full" style="width: 35%;"></div>
+          <div class="h-full bg-light-primary dark:bg-dark-primary" style="width: 28%;"></div>
+          <div class="h-full bg-light-tertiary dark:bg-dark-tertiary" style="width: 22%;"></div>
+          <div class="h-full bg-light-outline dark:bg-dark-outline rounded-r-full" style="width: 15%;"></div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-sm flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-positive shrink-0"></span>
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">Rickshaw</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container font-mono text-label-sm tabular-nums">35%</span>
+                <span class="font-mono text-label-md font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums privacy-amount" data-raw="৳1,700">৳1,700</span>
+              </div>
+            </div>
+            <div class="w-full h-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+              <div class="h-full bg-positive rounded-full" style="width: 35%;"></div>
+            </div>
+          </div>
+
+          <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-sm flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-light-primary dark:bg-dark-primary shrink-0"></span>
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">Metro Rail</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-mono text-label-sm tabular-nums">28%</span>
+                <span class="font-mono text-label-md font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums privacy-amount" data-raw="৳1,350">৳1,350</span>
+              </div>
+            </div>
+            <div class="w-full h-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+              <div class="h-full bg-light-primary dark:bg-dark-primary rounded-full" style="width: 28%;"></div>
+            </div>
+          </div>
+
+          <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-sm flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-light-tertiary dark:bg-dark-tertiary shrink-0"></span>
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">CNG Auto</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container font-mono text-label-sm tabular-nums">22%</span>
+                <span class="font-mono text-label-md font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums privacy-amount" data-raw="৳1,050">৳1,050</span>
+              </div>
+            </div>
+            <div class="w-full h-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+              <div class="h-full bg-light-tertiary dark:bg-dark-tertiary rounded-full" style="width: 22%;"></div>
+            </div>
+          </div>
+
+          <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container px-gutter-md py-gutter-sm flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-light-outline dark:bg-dark-outline shrink-0"></span>
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">Bus</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-label-sm tabular-nums">15%</span>
+                <span class="font-mono text-label-md font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums privacy-amount" data-raw="৳750">৳750</span>
+              </div>
+            </div>
+            <div class="w-full h-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+              <div class="h-full bg-light-outline dark:bg-dark-outline rounded-full" style="width: 15%;"></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Full 31-Day Monthly Commute Heatmap -->
+      <article class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm animate-enter" style="animation-delay: 220ms;">
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Commute Heatmap</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">October 2025 Daily Transit Intensity</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-amber-badge text-on-amber-badge font-mono text-label-sm">Peak: ৳510</span>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1.5 text-center font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+        </div>
+        <div id="commuteHeatmapGrid" class="grid grid-cols-7 gap-1.5 text-center font-mono text-label-md tabular-nums"></div>
+      </article>
+
+      <!-- Recent Commute Logs -->
+      <section class="flex flex-col gap-gutter-md animate-enter" style="animation-delay: 260ms;">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Recent Commute Logs</h2>
+          <a href="../ledger/Ledger.html" class="font-label text-label-md text-light-primary dark:text-dark-primary">View All</a>
+        </div>
+
+        <div id="commuteLogsList" class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant shadow-sm overflow-hidden"></div>
+      </section>
+      <!-- Persistent Footer Controls (Balance Hide/Unhide & Theme) -->
+      <footer class="rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-2">
+        <a href="../settings/Settings.html" class="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary truncate">POCKET • Settings</a>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="document.getElementById(&#39;privacyToggleBtn&#39;).click()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-sm active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-body-sm">visibility</span>
+            <span>Balance</span>
+          </button>
+          <button type="button" onclick="document.getElementById(&#39;themeToggleBtn&#39;).click()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-sm active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-body-sm">dark_mode</span>
+            <span>Theme</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Refined 7-Slot Floating Glass Pill Navigation Dock -->
+    <nav aria-label="Primary navigation" class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] max-w-[392px] z-40 rounded-full bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-high/95 backdrop-blur-md border border-light-outline-variant dark:border-dark-outline-variant px-2 py-1.5 shadow-xl">
+      <div class="grid grid-cols-7 items-center text-center">
+        <a href="../dashboard/Dashboard.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">grid_view</span>
+          <span class="font-mono text-[8px] uppercase">HOME</span>
+        </a>
+        <a href="../ledger/Ledger.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">receipt_long</span>
+          <span class="font-mono text-[8px] uppercase">LEDGER</span>
+        </a>
+        <a href="../ai-dashboard/AiDashboard.html" class="flex flex-col items-center gap-0.5 text-ai-indigo dark:text-ai-cyan hover:opacity-80">
+          <span class="material-symbols-outlined text-headline-sm" style="font-variation-settings: &#39;FILL&#39; 1;">auto_awesome</span>
+          <span class="font-mono text-[8px] uppercase">AI</span>
+        </a>
+        <div class="flex justify-center relative">
+          <a href="../dashboard/Dashboard.html" aria-label="Quick add transaction" class="w-11 h-11 -mt-3 rounded-full bg-gradient-to-br from-sapphire to-sapphire-bright text-on-sapphire flex items-center justify-center shadow-lg ring-4 ring-light-surface dark:ring-dark-surface active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-headline-md">add</span>
+          </a>
+        </div>
+        <a href="../savings/Savings.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">savings</span>
+          <span class="font-mono text-[8px] uppercase">VAULT</span>
+        </a>
+        <a href="../commute/Commute.html" aria-current="page" class="flex flex-col items-center gap-0.5">
+          <span class="w-9 h-9 rounded-full bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface flex items-center justify-center">
+            <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;">directions_bus</span>
+          </span>
+        </a>
+        <a href="../analytics/Analytics.html" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-headline-sm">analytics</span>
+          <span class="font-mono text-[8px] uppercase">STATS</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Settings & AI Engine Modal -->
+    <div id="settingsModal" hidden class="fixed inset-0 z-50 bg-light-inverse-surface/40 backdrop-blur-sm flex items-end justify-center p-gutter-md">
+      <div class="w-full max-w-[412px] rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-2xl animate-enter">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Settings &amp; AI Engine</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Groq Voice/LLM &amp; Local SQLite Safety</p>
+          </div>
+          <button id="closeSettingsBtn" type="button" aria-label="Close settings" class="w-8 h-8 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span class="material-symbols-outlined text-headline-sm">close</span>
+          </button>
+        </div>
+        <div class="rounded-lg bg-ai-container/60 dark:bg-dark-ai-container/60 border border-ai-indigo/20 px-gutter-md py-gutter-sm flex items-center justify-between gap-2">
+          <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Always confirm before saving AI entries</span>
+          <span class="px-2 py-0.5 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container font-mono text-[10px]">ON</span>
+        </div>
+        <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">DATA &amp; BACKUP</span>
+            <span id="backupStatus" class="hidden font-mono text-[10px] px-2 py-0.5 rounded-full bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container"></span>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="downloadJsonBackupBtn" type="button" class="py-gutter-sm px-gutter-md rounded-full bg-light-surface-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-body-md">data_object</span>
+              <span>Download JSON</span>
+            </button>
+            <button id="downloadCsvBackupBtn" type="button" class="py-gutter-sm px-gutter-md rounded-full bg-light-surface-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-body-md">table_view</span>
+              <span>Download CSV</span>
+            </button>
+          </div>
+          <input id="backupFileInput" type="file" accept=".json,.csv" class="hidden">
+          <button id="uploadBackupBtn" type="button" class="w-full py-gutter-sm px-gutter-md rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-body-md">upload_file</span>
+            <span>Upload JSON / CSV Backup</span>
+          </button>
+          <button type="button" class="w-full py-gutter-sm rounded-full bg-light-negative-container dark:bg-dark-negative-container text-light-on-negative-container dark:text-dark-on-negative-container font-label text-label-md">Multi-Stage Safe Data Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeToggleBtn');
+      const themeIcon = document.getElementById('themeToggleIcon');
+      try {
+        if (localStorage.getItem('pocket-theme') === 'dark') {
+          root.classList.add('dark');
+          themeIcon.textContent = 'light_mode';
+        }
+      } catch (e) {}
+      themeBtn.addEventListener('click', () => {
+        const isDark = root.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        try { localStorage.setItem('pocket-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      });
+      document.getElementById('settingsBtn').addEventListener('click', () => document.getElementById('settingsModal').removeAttribute('hidden'));
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').setAttribute('hidden', ''));
+
+      function showBackupStatus(msg) {
+        const el = document.getElementById('backupStatus');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+      function triggerDownload(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+      }
+      document.getElementById('downloadJsonBackupBtn').addEventListener('click', () => {
+        let ledgerData = null, commuteData = null;
+        try { ledgerData = JSON.parse(localStorage.getItem('pocket-db-v1') || 'null'); } catch (e) {}
+        try { commuteData = JSON.parse(localStorage.getItem('pocket-commute-v1') || 'null'); } catch (e) {}
+        triggerDownload(`pocket-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'POCKET', owner: 'Mahim', exportedAt: new Date().toISOString(), ledger: ledgerData, commute: commuteData }, null, 2), 'application/json');
+        showBackupStatus('JSON downloaded ✓');
+      });
+      document.getElementById('downloadCsvBackupBtn').addEventListener('click', () => {
+        let ledgerData = null;
+        try { ledgerData = JSON.parse(localStorage.getItem('pocket-db-v1') || 'null'); } catch (e) {}
+        const rows = (ledgerData && ledgerData.transactions) ? ledgerData.transactions : [];
+        const lines = rows.map(t => [t.id, `"${String(t.title || '').replace(/"/g, '""')}"`, `"${String(t.meta || '').replace(/"/g, '""')}"`, t.amount, t.type].join(','));
+        triggerDownload(`pocket-ledger-${new Date().toISOString().slice(0, 10)}.csv`, ['id,title,meta,amount,type', ...lines].join('\n'), 'text/csv;charset=utf-8');
+        showBackupStatus('CSV downloaded ✓');
+      });
+      const backupInput = document.getElementById('backupFileInput');
+      document.getElementById('uploadBackupBtn').addEventListener('click', () => backupInput.click());
+      backupInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const text = String(reader.result || '');
+            if (file.name.toLowerCase().endsWith('.json')) {
+              const parsed = JSON.parse(text);
+              if (parsed.ledger || parsed.transactions) {
+                try { localStorage.setItem('pocket-db-v1', JSON.stringify(parsed.ledger || parsed)); } catch (err) {}
+              }
+              if (parsed.commute) {
+                try { localStorage.setItem('pocket-commute-v1', JSON.stringify(parsed.commute)); } catch (err) {}
+              }
+              showBackupStatus('JSON restored ✓');
+            } else {
+              const lines = text.trim().split(/\r?\n/).slice(1).filter(Boolean);
+              if (lines.length) {
+                let dbObj = { balance: 2109000, transactions: [] };
+                try { dbObj = JSON.parse(localStorage.getItem('pocket-db-v1') || 'null') || dbObj; } catch (err) {}
+                dbObj.transactions = lines.map((line, idx) => {
+                  const cols = line.match(/(".*?"|[^,]+)(?=\s*,|\s*$)/g) || [];
+                  const clean = (s) => String(s || '').replace(/^"|"$/g, '').replace(/""/g, '"');
+                  const amt = Number(clean(cols[3])) || 0;
+                  const type = clean(cols[4]) || (amt >= 0 ? 'income' : 'expense');
+                  return { id: Number(clean(cols[0])) || Date.now() + idx, title: clean(cols[1]) || 'Imported Entry', meta: clean(cols[2]) || 'CSV Backup', amount: amt, type, icon: type === 'income' ? 'work' : 'receipt_long', badgeClass: type === 'income' ? 'bg-light-positive-container dark:bg-dark-positive-container text-positive' : 'bg-light-negative-container dark:bg-dark-negative-container text-negative' };
+                });
+                try { localStorage.setItem('pocket-db-v1', JSON.stringify(dbObj)); } catch (err) {}
+                showBackupStatus(`Restored ${dbObj.transactions.length} CSV rows ✓`);
+              }
+            }
+          } catch (err) {
+            showBackupStatus('Invalid backup file');
+          }
+          backupInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      const SEED_COMMUTE = {
+        todayTotal: 340,
+        todayTrips: 4,
+        monthTotal: 4850,
+        logs: [
+          { route: 'Dhanmondi 27 to Farmgate', meta: 'Today • 06:45 PM • Rickshaw', fare: 40, icon: 'pedal_bike', cls: 'bg-light-positive-container dark:bg-dark-positive-container text-positive' },
+          { route: 'Farmgate to Uttara North', meta: 'Today • 02:15 PM • Metro MRT-6', fare: 60, icon: 'train', cls: 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container' },
+          { route: 'Gulshan-1 to Dhanmondi', meta: 'Today • 10:30 AM • CNG Auto', fare: 240, icon: 'local_taxi', cls: 'bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container' }
+        ]
+      };
+
+      let cdb;
+      try {
+        const s = localStorage.getItem('pocket-commute-v1');
+        cdb = s ? JSON.parse(s) : JSON.parse(JSON.stringify(SEED_COMMUTE));
+      } catch (e) {
+        cdb = JSON.parse(JSON.stringify(SEED_COMMUTE));
+      }
+
+      let masked = false;
+      try { masked = localStorage.getItem('pocket-privacy') === '1'; } catch (e) {}
+      const privacyBtn = document.getElementById('privacyToggleBtn');
+      function applyMask() {
+        privacyBtn.querySelector('span').textContent = masked ? 'visibility_off' : 'visibility';
+        document.querySelectorAll('.privacy-amount').forEach(el => {
+          el.textContent = masked ? '৳•••••' : (el.dataset.raw || el.textContent);
+        });
+      }
+      applyMask();
+      privacyBtn.addEventListener('click', () => {
+        masked = !masked;
+        try { localStorage.setItem('pocket-privacy', masked ? '1' : '0'); } catch (e) {}
+        applyMask();
+      });
+
+      function renderCommute() {
+        const tStr = `৳${cdb.todayTotal.toLocaleString('en-IN')}.00`;
+        const mStr = `৳${cdb.monthTotal.toLocaleString('en-IN')}.00`;
+        const mShort = `৳${cdb.monthTotal.toLocaleString('en-IN')}`;
+        document.getElementById('commuteTodayAmt').dataset.raw = tStr;
+        document.getElementById('commuteTodayAmt').textContent = tStr;
+        document.getElementById('commuteTodayTrips').textContent = `↘ ${cdb.todayTrips} Trips today`;
+        document.getElementById('commuteMonthAmt').dataset.raw = mStr;
+        document.getElementById('commuteMonthAmt').textContent = mStr;
+        document.getElementById('modalShareTotal').dataset.raw = mShort;
+        document.getElementById('modalShareTotal').textContent = mShort;
+
+        const list = document.getElementById('commuteLogsList');
+        list.innerHTML = cdb.logs.slice(0, 5).map((log, i) => `
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container-low/70 dark:hover:bg-dark-surface-container/60 transition-colors animate-enter" style="animation-delay: ${i * 35}ms;">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-full ${log.cls} flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-headline-sm">${log.icon}</span>
+              </div>
+              <div class="min-w-0">
+                <p class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface truncate">${log.route}</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">${log.meta}</p>
+              </div>
+            </div>
+            <span class="font-headline text-label-lg tabular-nums shrink-0 privacy-amount" data-raw="৳${log.fare.toFixed(2)}">৳${log.fare.toFixed(2)}</span>
+          </div>`).join('');
+        applyMask();
+      }
+
+      // Full 31-day Heatmap
+      const highDays = new Set([3, 7, 10, 17, 23, 28]);
+      const medDays = new Set([1, 2, 5, 6, 8, 9, 13, 15, 19, 21, 24, 26, 30]);
+      const hmGrid = document.getElementById('commuteHeatmapGrid');
+      let hmHtml = `<span class="py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant">28</span><span class="py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant">29</span><span class="py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant">30</span>`;
+      for (let d = 1; d <= 31; d++) {
+        const cls = highDays.has(d)
+          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-bold'
+          : medDays.has(d)
+            ? 'bg-light-positive-container dark:bg-dark-positive-container text-light-on-positive-container dark:text-dark-on-positive-container'
+            : 'bg-light-surface-container dark:bg-dark-surface-container';
+        hmHtml += `<span class="py-1.5 rounded-full ${cls}">${d}</span>`;
+      }
+      hmHtml += `<span class="py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant">1</span>`;
+      hmGrid.innerHTML = hmHtml;
+
+      let activeMode = 'Rickshaw';
+      let activeIcon = 'pedal_bike';
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeMode = btn.dataset.mode;
+          activeIcon = btn.dataset.icon;
+          document.querySelectorAll('.mode-btn').forEach(b => {
+            b.className = 'mode-btn rounded-lg py-gutter-sm px-2 bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface flex flex-col items-center gap-1 font-label text-label-md active:scale-95 transition-transform';
+          });
+          btn.className = 'mode-btn rounded-lg py-gutter-sm px-2 bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface flex flex-col items-center gap-1 font-label text-label-md active:scale-95 transition-transform';
+        });
+      });
+
+      const fareInput = document.getElementById('customFareInput');
+      const logLabel = document.getElementById('logCommuteLabel');
+      document.querySelectorAll('.fare-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          fareInput.value = chip.dataset.fare;
+          logLabel.textContent = `Log Commute (৳${chip.dataset.fare})`;
+          document.querySelectorAll('.fare-chip').forEach(c => {
+            c.className = 'fare-chip px-gutter-md py-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-mono text-label-md shrink-0 active:scale-95 transition-transform';
+          });
+          chip.className = 'fare-chip px-gutter-md py-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-mono text-label-md font-bold shrink-0 active:scale-95 transition-transform';
+        });
+      });
+      fareInput.addEventListener('input', () => {
+        logLabel.textContent = `Log Commute (৳${fareInput.value || 0})`;
+      });
+
+      document.getElementById('logCommuteBtn').addEventListener('click', () => {
+        const fare = Math.max(1, Number(fareInput.value) || 30);
+        const route = document.getElementById('routeNoteInput').value.trim() || 'Dhanmondi 27 to Farmgate';
+        cdb.todayTotal += fare;
+        cdb.todayTrips += 1;
+        cdb.monthTotal += fare;
+        cdb.logs.unshift({
+          route,
+          meta: `Just now • ${activeMode}`,
+          fare,
+          icon: activeIcon,
+          cls: 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
+        });
+        try { localStorage.setItem('pocket-commute-v1', JSON.stringify(cdb)); } catch (e) {}
+        document.getElementById('routeNoteInput').value = '';
+        renderCommute();
+      });
+
+      renderCommute();
+    })();
+  </script>
+
+
+</body></html>
