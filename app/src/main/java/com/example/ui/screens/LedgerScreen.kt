@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.ReceiptLong
@@ -74,6 +77,7 @@ import com.example.ui.theme.PocketThemeTokens
 import com.example.ui.theme.formatTakaAnnotated
 import kotlin.math.abs
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LedgerScreen(
     state: PocketUiState,
@@ -87,7 +91,9 @@ fun LedgerScreen(
     onConfirmSoftDeleteTransaction: (TransactionEntity) -> Unit,
     onExportCsv: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenQuickSettings: () -> Unit
+    onOpenQuickSettings: () -> Unit,
+    onToggleTransportInLedger: () -> Unit = {},
+    onOpenTransportHub: () -> Unit = {}
 ) {
     val ext = PocketThemeTokens.extended
     val layout = PocketThemeTokens.layout
@@ -96,6 +102,19 @@ fun LedgerScreen(
     val masked = state.preferences.isPrivacyMasked
     val isAiActive = state.preferences.isAiActiveAndReady
     val filtered = state.filteredTransactions
+    val hiddenTransportTxs = remember(state.transactions, state.ledgerFilter) {
+        if (state.ledgerFilter.includeTransportInLedger ||
+            state.ledgerFilter.selectedCategory.equals("Transport", ignoreCase = true) ||
+            state.ledgerFilter.searchQuery.isNotBlank()
+        ) {
+            emptyList()
+        } else {
+            state.transactions.filter { !it.isDeleted && it.category.equals("Transport", ignoreCase = true) }
+        }
+    }
+    val hiddenTransportTotal = remember(hiddenTransportTxs) {
+        hiddenTransportTxs.sumOf { abs(it.amount) }
+    }
     val filteredCashflow = remember(filtered) {
         PocketLedgerCalculator.computeCashflow(filtered, "All")
     }
@@ -224,11 +243,18 @@ fun LedgerScreen(
                         contentPadding = PaddingValues(horizontal = hPad),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(allCategories) { c ->
+                        items(allCategories.filterNot { !state.ledgerFilter.includeTransportInLedger && it == "Transport" }) { c ->
                             PocketSelectChip(
                                 label = if (c == "All") "All Categories" else c,
                                 selected = state.ledgerFilter.selectedCategory == c,
                                 onClick = { onSelectCategory(c) }
+                            )
+                        }
+                        item {
+                            PocketSelectChip(
+                                label = if (state.ledgerFilter.includeTransportInLedger) "Transport: Shown" else "Transport: Hidden",
+                                selected = state.ledgerFilter.includeTransportInLedger,
+                                onClick = onToggleTransportInLedger
                             )
                         }
                     }
@@ -405,6 +431,58 @@ fun LedgerScreen(
                 }
             }
 
+            // 4b. Clean Transport Isolation Notice (keeps Transport details in Transport tab)
+            if (hiddenTransportTxs.isNotEmpty()) {
+                item {
+                    PocketCard(
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                        onClick = onOpenTransportHub,
+                        modifier = Modifier
+                            .padding(horizontal = hPad)
+                            .testTag("ledger_transport_isolated_card")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            PocketIconWell(
+                                icon = Icons.Rounded.DirectionsBus,
+                                contentDescription = "Transport",
+                                tint = ext.transitViolet,
+                                containerColor = ext.transitViolet.copy(alpha = ext.walletContainerAlpha),
+                                size = 36.dp,
+                                iconSize = 18.dp,
+                                cornerRadius = layout.rSm
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${hiddenTransportTxs.size} transport trips in Transport tab",
+                                    style = type.label.copy(fontWeight = FontWeight.SemiBold),
+                                    color = ext.text,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = formatTakaAnnotated("Total commute: \u2212${BdtFormatter.formatWhole(hiddenTransportTotal, masked)} • Tap to view details", FontWeight.Medium),
+                                    style = type.caption,
+                                    color = ext.text2,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Text(
+                                text = "Open →",
+                                style = type.caption.copy(fontWeight = FontWeight.Bold),
+                                color = ext.primary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+
             // 5. Grouped Transactions or Clean Empty State (§6.16)
             if (filtered.isEmpty()) {
                 item {
@@ -553,6 +631,7 @@ fun LedgerScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LedgerTransactionCard(
     tx: TransactionEntity,
@@ -579,44 +658,112 @@ private fun LedgerTransactionCard(
         isTransfer -> ext.transfer to ext.transferContainer
         else -> ext.expense to ext.expenseContainer
     }
+    val displayTitle = tx.displayPrimaryTitle()
+    val extraNote = tx.displayExtraNote()
+    val isTransport = tx.category.equals("Transport", ignoreCase = true) && !isTransfer
 
     PocketCard(
-        contentPadding = PaddingValues(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
         onClick = onEdit,
         modifier = modifier
-            .sizeIn(minHeight = 64.dp)
+            .sizeIn(minHeight = 72.dp)
             .testTag("ledger_tx_card_${tx.id}")
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PocketIconWell(
-                icon = pocketIconForKey(tx.iconKey),
-                contentDescription = tx.category,
-                tint = rowTint,
-                containerColor = rowBg,
-                size = 42.dp,
-                iconSize = 20.dp,
-                cornerRadius = layout.rMd
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                val displayTitle = tx.displayPrimaryTitle()
-                val extraNote = tx.displayExtraNote()
-                val isTransport = tx.category.equals("Transport", ignoreCase = true) && !isTransfer
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Header row: full readable title + crisp single-line amount + delete
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PocketIconWell(
+                    icon = pocketIconForKey(tx.iconKey),
+                    contentDescription = tx.category,
+                    tint = rowTint,
+                    containerColor = rowBg,
+                    size = 42.dp,
+                    iconSize = 20.dp,
+                    cornerRadius = layout.rMd
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = displayTitle,
-                        style = type.title,
+                        style = type.titleLg.copy(fontWeight = FontWeight.SemiBold),
                         color = ext.text,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        overflow = TextOverflow.Ellipsis
                     )
+                    if (extraNote.isNotBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = extraNote,
+                            style = type.bodySm,
+                            color = ext.text2,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = formatTakaAnnotated(
+                        if (isTransfer) BdtFormatter.formatWhole(abs(tx.amount), masked)
+                        else BdtFormatter.formatSignedExact(tx.amount, masked),
+                        FontWeight.Bold
+                    ),
+                    style = type.title.copy(fontWeight = FontWeight.Bold),
+                    color = rowTint,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                Spacer(Modifier.width(2.dp))
+                Box(
+                    modifier = Modifier
+                        .sizeIn(minWidth = 40.dp, minHeight = 40.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onRequestDelete)
+                        .testTag("ledger_delete_${tx.id}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = "Move ${tx.title} to trash",
+                        tint = ext.text3,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+
+            // Structured Metadata Row (easy to read, never squeezed)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${tx.category} • $walletPath",
+                    style = type.bodySm.copy(fontWeight = FontWeight.Medium),
+                    color = ext.text2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = tx.timeLabel,
+                    style = type.caption.copy(fontWeight = FontWeight.Medium),
+                    color = ext.text3,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            // Badges & Tags in non-squeezing FlowRow (never breaks #tags mid-word)
+            if (isTransport || tx.isAiGenerated || tx.isVerified || tags.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     if (isTransport) {
                         val transitMode = PocketTaxonomy.inferTransportMode("${tx.title} ${tx.note}")
                         Surface(shape = CircleShape, color = ext.incomeContainer) {
@@ -624,85 +771,53 @@ private fun LedgerTransactionCard(
                                 text = transitMode,
                                 style = type.caption.copy(fontWeight = FontWeight.SemiBold),
                                 color = ext.income,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                             )
                         }
                     }
                     if (tx.isAiGenerated) {
                         Surface(shape = CircleShape, color = ext.primaryContainer) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = ext.onPrimaryContainer, modifier = Modifier.size(12.dp))
                                 Spacer(Modifier.width(3.dp))
-                                Text("AI", style = type.caption, color = ext.onPrimaryContainer)
+                                Text("AI", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = ext.onPrimaryContainer, maxLines = 1, softWrap = false)
                             }
                         }
                     }
                     if (tx.isVerified) {
-                        Icon(Icons.Rounded.Verified, contentDescription = "Verified", tint = ext.income, modifier = Modifier.size(15.dp))
-                    }
-                }
-                if (extraNote.isNotBlank()) {
-                    Text(
-                        text = extraNote,
-                        style = type.bodySm,
-                        color = ext.text2,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Text(
-                    text = "${tx.category} • $walletPath • ${tx.timeLabel}",
-                    style = type.caption,
-                    color = ext.text3,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (tags.isNotEmpty()) {
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        tags.take(3).forEach { tag ->
-                            Surface(
-                                shape = RoundedCornerShape(layout.rSm),
-                                color = ext.surface2
+                        Surface(shape = CircleShape, color = ext.incomeContainer) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = tag,
-                                    style = type.caption,
-                                    color = ext.text2,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                )
+                                Icon(Icons.Rounded.Verified, contentDescription = "Verified", tint = ext.income, modifier = Modifier.size(12.dp))
+                                Spacer(Modifier.width(3.dp))
+                                Text("Verified", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = ext.income, maxLines = 1, softWrap = false)
                             }
                         }
                     }
+                    tags.take(3).forEach { tag ->
+                        Surface(
+                            shape = RoundedCornerShape(layout.rSm),
+                            color = ext.surface2,
+                            border = BorderStroke(1.dp, ext.outline)
+                        ) {
+                            Text(
+                                text = tag,
+                                style = type.caption,
+                                color = ext.text2,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
                 }
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = formatTakaAnnotated(
-                    if (isTransfer) BdtFormatter.formatWhole(abs(tx.amount), masked)
-                    else BdtFormatter.formatSignedExact(tx.amount, masked),
-                    FontWeight.Bold
-                ),
-                style = type.title,
-                color = rowTint
-            )
-            Box(
-                modifier = Modifier
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onRequestDelete)
-                    .testTag("ledger_delete_${tx.id}"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "Move ${tx.title} to trash",
-                    tint = ext.text3,
-                    modifier = Modifier.size(20.dp)
-                )
             }
         }
     }

@@ -18,6 +18,8 @@ import com.example.data.local.PocketPreferencesStore
 import com.example.data.local.PocketTaxonomy
 import com.example.data.local.TransactionEntity
 import com.example.data.local.WalletEntity
+import com.example.ui.LedgerFilterState
+import com.example.ui.PocketUiState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -559,5 +561,91 @@ class ImportPipelineAndInvariantsTest {
         val saved = repository.activeTransactions.first().single()
         assertEquals("tea with friends", saved.title)
         assertEquals("tea with friends", saved.displayPrimaryTitle())
+    }
+
+    @Test
+    fun `deep analytics computes multi-day series, wallet splits, purposes, commute share, and ledger hides transport by default`() = runBlocking {
+        repository.resetAllDataToZero()
+        val now = 1_765_500_000_000L
+        val dayMs = 86_400_000L
+        repository.addTransaction(
+            title = "Salary",
+            category = "Salary",
+            walletIdOrName = "bank",
+            amountAbs = 10_000.0,
+            type = "income",
+            timestampMillis = now - 9 * dayMs
+        )
+        repository.addTransaction(
+            title = "Tea with friends",
+            category = "Food",
+            walletIdOrName = "bkash",
+            amountAbs = 300.0,
+            type = "expense",
+            note = "Tea with friends",
+            timestampMillis = now - 8 * dayMs
+        )
+        repository.logCommute(
+            mode = "Bus",
+            fare = 40.0,
+            routeNote = "Motijheel",
+            iconKey = "directions_bus",
+            walletIdOrName = "cash",
+            timestampMillis = now - 2 * dayMs
+        )
+        repository.logCommute(
+            mode = "Rickshaw",
+            fare = 65.0,
+            routeNote = "Mirpur -> Farmgate",
+            iconKey = "pedal_bike",
+            walletIdOrName = "cash",
+            timestampMillis = now
+        )
+
+        val wallets = repository.wallets.first()
+        val txs = repository.activeTransactions.first()
+        val logs = repository.activeCommuteLogs.first()
+        val people = repository.activePeopleWithHistory.first()
+
+        val deep = PocketLedgerCalculator.computeDeepAnalytics(
+            transactions = txs,
+            commuteLogs = logs,
+            peopleItems = people,
+            wallets = wallets,
+            coreActiveBalance = 9_595.0,
+            monthlyEarningTarget = 20_000.0,
+            period = "All",
+            nowMillis = now + dayMs
+        )
+
+        assertEquals(405.0, deep.summary.cashflow.spent, 0.01)
+        assertEquals(105.0, deep.commute.totalSpend, 0.01)
+        assertEquals(2, deep.commute.tripCount)
+        assertEquals(26, deep.commute.shareOfSpendPct)
+        assertTrue(deep.dailySeries.size >= 3)
+        assertTrue(deep.dailySeries.zipWithNext().all { (a, b) -> a.isoDate <= b.isoDate })
+        assertEquals("bkash", deep.outgoingByWallet.first().walletId)
+        assertEquals("bank", deep.incomingByWallet.single().walletId)
+        assertEquals("Tea with friends", deep.topPurposes.first().title)
+
+        // Newest commute trip appears at index 0
+        val commuteSummary = PocketLedgerCalculator.computeTransportMonthSummary(
+            transactions = txs,
+            commuteLogs = logs,
+            year = logs.first().year,
+            monthIndex = logs.first().monthIndex
+        )
+        assertTrue(commuteSummary.monthLogs.zipWithNext().all { (a, b) -> a.timestampMillis >= b.timestampMillis })
+
+        // Ledger isolates Transport trips by default while keeping Food; toggling includes all
+        val defaultLedger = PocketUiState(transactions = txs, ledgerFilter = LedgerFilterState()).filteredTransactions
+        assertEquals(2, defaultLedger.size)
+        assertTrue(defaultLedger.none { it.category == "Transport" })
+
+        val expandedLedger = PocketUiState(
+            transactions = txs,
+            ledgerFilter = LedgerFilterState(includeTransportInLedger = true)
+        ).filteredTransactions
+        assertEquals(4, expandedLedger.size)
     }
 }

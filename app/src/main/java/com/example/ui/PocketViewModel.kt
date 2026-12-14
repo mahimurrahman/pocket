@@ -118,7 +118,8 @@ data class LedgerFilterState(
     val searchQuery: String = "",
     val selectedType: String = "All",
     val selectedWallet: String = "All",
-    val selectedCategory: String = "All"
+    val selectedCategory: String = "All",
+    val includeTransportInLedger: Boolean = false
 )
 
 data class DailyVoiceBriefUiState(
@@ -261,7 +262,12 @@ data class PocketUiState(
             val matchCategory = ledgerFilter.selectedCategory == "All" ||
                 tx.category.equals(ledgerFilter.selectedCategory, ignoreCase = true)
 
-            matchQuery && matchType && matchWallet && matchCategory
+            val matchTransportVisibility = ledgerFilter.includeTransportInLedger ||
+                ledgerFilter.selectedCategory.equals("Transport", ignoreCase = true) ||
+                q.isNotEmpty() ||
+                !tx.category.equals("Transport", ignoreCase = true)
+
+            matchQuery && matchType && matchWallet && matchCategory && matchTransportVisibility
         }
 }
 
@@ -492,6 +498,9 @@ class PocketViewModel(application: Application) : AndroidViewModel(application) 
     fun updateLedgerType(type: String) = _uiLocal.update { it.copy(ledgerFilter = it.ledgerFilter.copy(selectedType = type)) }
     fun updateLedgerWallet(wallet: String) = _uiLocal.update { it.copy(ledgerFilter = it.ledgerFilter.copy(selectedWallet = wallet)) }
     fun updateLedgerCategory(cat: String) = _uiLocal.update { it.copy(ledgerFilter = it.ledgerFilter.copy(selectedCategory = cat)) }
+    fun toggleLedgerTransportVisibility() = _uiLocal.update {
+        it.copy(ledgerFilter = it.ledgerFilter.copy(includeTransportInLedger = !it.ledgerFilter.includeTransportInLedger))
+    }
     fun clearLedgerFilters() = _uiLocal.update { it.copy(ledgerFilter = LedgerFilterState()) }
     fun setAnalyticsPeriod(period: String) = _uiLocal.update { it.copy(analyticsPeriod = period) }
 

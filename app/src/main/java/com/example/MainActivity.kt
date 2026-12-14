@@ -331,7 +331,9 @@ fun PocketAppRoot(
                             onConfirmSoftDeleteTransaction = viewModel::softDeleteTransaction,
                             onExportCsv = { viewModel.prepareExportBackup(isJson = false, scope = BackupScope.FULL_BACKUP) },
                             onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                            onOpenQuickSettings = { viewModel.setQuickSettingsVisible(true) }
+                            onOpenQuickSettings = { viewModel.setQuickSettingsVisible(true) },
+                            onToggleTransportInLedger = viewModel::toggleLedgerTransportVisibility,
+                            onOpenTransportHub = { navigateTopLevel(Routes.COMMUTE) }
                         )
                     }
 
@@ -399,7 +401,13 @@ fun PocketAppRoot(
                             onOpenAiCopilot = { navController.navigate(Routes.AI_COPILOT) },
                             onExportCsv = { viewModel.prepareExportBackup(isJson = false, scope = BackupScope.FULL_BACKUP) },
                             onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                            onOpenQuickSettings = { viewModel.setQuickSettingsVisible(true) }
+                            onOpenQuickSettings = { viewModel.setQuickSettingsVisible(true) },
+                            onEditTransaction = ::openTransactionEditor,
+                            onConfirmSoftDeleteTransaction = viewModel::softDeleteTransaction,
+                            onSettlePeopleEntry = viewModel::openPeopleSettlement,
+                            onEditPeopleEntry = viewModel::openPeopleEditor,
+                            onOpenTransportHub = { navigateTopLevel(Routes.COMMUTE) },
+                            onOpenVault = { navigateTopLevel(Routes.VAULT) }
                         )
                     }
 

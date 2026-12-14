@@ -1976,101 +1976,37 @@ private fun FinancialCalendarCard(
                 .clickable { onOpenDayInspector() }
                 .testTag("calendar_day_summary_strip")
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "$clampedDay $monthYearLabel • ${dayTxs.size} ${if (dayTxs.size == 1) "entry" else "entries"}",
+                    style = type.label,
+                    color = ext.text
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "$clampedDay $monthYearLabel • ${dayTxs.size} ${if (dayTxs.size == 1) "entry" else "entries"}",
-                        style = type.label,
-                        color = ext.text
+                        text = formatTakaAnnotated("+${BdtFormatter.formatWhole(dayIn, masked)}", FontWeight.Bold),
+                        style = type.caption,
+                        color = ext.income
                     )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = formatTakaAnnotated("+${BdtFormatter.formatWhole(dayIn, masked)}", FontWeight.Bold),
-                            style = type.caption,
-                            color = ext.income
-                        )
-                        Text(
-                            text = formatTakaAnnotated("\u2212${BdtFormatter.formatWhole(dayOut, masked)}", FontWeight.Bold),
-                            style = type.caption,
-                            color = ext.expense
-                        )
-                        Text(
-                            text = "Inspect",
-                            style = type.caption.copy(fontWeight = FontWeight.Bold),
-                            color = ext.primary
-                        )
-                    }
-                }
-                if (dayTxs.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    HorizontalDivider(color = ext.outline)
-                    Spacer(Modifier.height(6.dp))
-                    dayTxs.forEach { tx ->
-                        val primaryTitle = tx.displayPrimaryTitle()
-                        val extraNote = tx.displayExtraNote()
-                        val walletMeta = if (tx.type == "transfer" && tx.toWalletName.isNotBlank()) {
-                            "${tx.walletName} → ${tx.toWalletName}"
-                        } else {
-                            tx.walletName
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .sizeIn(minHeight = 44.dp)
-                                .clip(RoundedCornerShape(layout.rSm))
-                                .clickable { onEditTransaction(tx) }
-                                .padding(vertical = 6.dp, horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = primaryTitle,
-                                    style = type.bodySm.copy(fontWeight = FontWeight.SemiBold),
-                                    color = ext.text,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (extraNote.isNotBlank()) {
-                                    Text(
-                                        text = extraNote,
-                                        style = type.caption,
-                                        color = ext.text2,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Text(
-                                    text = "${tx.category} • $walletMeta",
-                                    style = type.caption,
-                                    color = ext.text3,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = formatTakaAnnotated(
-                                    if (tx.type == "transfer") BdtFormatter.formatWhole(abs(tx.amount), masked)
-                                    else BdtFormatter.formatSignedWhole(tx.amount, masked),
-                                    FontWeight.Bold
-                                ),
-                                style = type.label,
-                                color = when (tx.type) {
-                                    "income" -> ext.income
-                                    "transfer" -> ext.transfer
-                                    else -> ext.expense
-                                }
-                            )
-                        }
-                    }
+                    Text(
+                        text = formatTakaAnnotated("\u2212${BdtFormatter.formatWhole(dayOut, masked)}", FontWeight.Bold),
+                        style = type.caption,
+                        color = ext.expense
+                    )
+                    Text(
+                        text = "Inspect →",
+                        style = type.caption.copy(fontWeight = FontWeight.Bold),
+                        color = ext.primary
+                    )
                 }
             }
         }

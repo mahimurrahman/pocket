@@ -161,10 +161,6 @@ fun CommuteHubScreen(
     var fareText by remember {
         mutableStateOf(formatFareText(lastFares[transitModes.first().mode] ?: 0.0))
     }
-    var showCustomFare by remember {
-        val initial = lastFares[transitModes.first().mode]
-        mutableStateOf(initial != null && initial > 0.0 && initial.toInt() !in quickFarePresets)
-    }
     var routeNote by remember { mutableStateOf("") }
     var pendingSoftDeleteLog by remember { mutableStateOf<CommuteLogEntity?>(null) }
     val fareFocusRequester = remember { FocusRequester() }
@@ -226,8 +222,7 @@ fun CommuteHubScreen(
         )
     }
 
-    val stickyBarBottomOffset = if (layout.useNavigationRail) 0.dp else 90.dp
-    val listBottomPadding = layout.dockBottomClearance + 124.dp
+    val listBottomPadding = layout.dockBottomClearance
 
     Box(
         modifier = modifier
@@ -429,10 +424,8 @@ fun CommuteHubScreen(
                     val remembered = lastFares[preset.mode]
                     if (remembered != null && remembered > 0.0) {
                         fareText = formatFareText(remembered)
-                        showCustomFare = (remembered.toInt().toDouble() != remembered || remembered.toInt() !in quickFarePresets)
                     } else if (preset.mode == "On Foot") {
                         fareText = ""
-                        showCustomFare = false
                     }
                 }
 
@@ -491,7 +484,7 @@ fun CommuteHubScreen(
                     )
                     Spacer(Modifier.height(layout.sp8))
 
-                    // Horizontal snapping LazyRow of 40dp fare pills + Custom trigger
+                    // Horizontal snapping LazyRow of 40dp fare pills
                     LazyRow(
                         state = quickFareRowState,
                         flingBehavior = rememberSnapFlingBehavior(lazyListState = quickFareRowState),
@@ -501,7 +494,7 @@ fun CommuteHubScreen(
                             .testTag("commute_quick_fare_row")
                     ) {
                         items(quickFarePresets) { presetFare ->
-                            val isSelFare = !showCustomFare && fareText == presetFare.toString()
+                            val isSelFare = fareText.toDoubleOrNull()?.let { it == presetFare.toDouble() } == true
                             Surface(
                                 shape = CircleShape,
                                 color = if (isSelFare) ext.primaryContainer else ext.surface2,
@@ -511,7 +504,6 @@ fun CommuteHubScreen(
                                     .clip(CircleShape)
                                     .clickable {
                                         fareText = presetFare.toString()
-                                        showCustomFare = false
                                     }
                                     .testTag("commute_quick_fare_$presetFare")
                             ) {
@@ -531,74 +523,62 @@ fun CommuteHubScreen(
                                 }
                             }
                         }
-                        item {
-                            val isCustomSelected = showCustomFare ||
-                                (fareText.isNotBlank() && fareText.toIntOrNull() !in quickFarePresets)
-                            Surface(
-                                shape = CircleShape,
-                                color = if (isCustomSelected) ext.primaryContainer else ext.surface2,
-                                border = if (isCustomSelected) BorderStroke(1.5.dp, ext.primary) else BorderStroke(1.dp, ext.outlineStrong),
-                                modifier = Modifier
-                                    .height(40.dp)
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        showCustomFare = !showCustomFare
-                                    }
-                                    .testTag("commute_quick_fare_custom")
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .padding(horizontal = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Edit,
-                                        contentDescription = null,
-                                        tint = if (isCustomSelected) ext.onPrimaryContainer else ext.text2,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Text(
-                                        text = if (str.isBangla) "কাস্টম" else "Custom",
-                                        style = type.label,
-                                        color = if (isCustomSelected) ext.onPrimaryContainer else ext.text,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
+                    }
+
+                    Spacer(Modifier.height(layout.sp12))
+                    val parsedFare = fareText.toDoubleOrNull()
+                    val isCustomAmount = parsedFare != null && parsedFare > 0.0 &&
+                        (parsedFare.toInt().toDouble() != parsedFare || parsedFare.toInt() !in quickFarePresets)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (str.isBangla) "কাস্টম ভাড়া (৳)" else "CUSTOM FARE (৳)",
+                            style = type.eyebrow,
+                            color = if (isCustomAmount) ext.primary else ext.text3
+                        )
+                        if (isCustomAmount) {
+                            Surface(shape = CircleShape, color = ext.primaryContainer) {
+                                Text(
+                                    text = formatTakaAnnotated("Custom: ৳${fareText}", FontWeight.Bold),
+                                    style = type.caption.copy(fontWeight = FontWeight.Bold),
+                                    color = ext.onPrimaryContainer,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                )
                             }
                         }
                     }
-
-                    AnimatedVisibility(visible = showCustomFare) {
-                        LaunchedEffect(Unit) {
-                            runCatching { fareFocusRequester.requestFocus() }
-                        }
-                        Column {
-                            Spacer(Modifier.height(layout.sp12))
-                            OutlinedTextField(
-                                value = fareText,
-                                onValueChange = { if (it.all { ch -> ch.isDigit() || ch == '.' }) fareText = it },
-                                label = { Text(if (str.isBangla) "কাস্টম ভাড়া (৳)" else "Custom Fare (৳)", style = type.caption) },
-                                prefix = { Text(formatTakaAnnotated("৳ ", FontWeight.Bold), style = type.title) },
-                                textStyle = type.title,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                shape = RoundedCornerShape(layout.rMd),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedBorderColor = ext.outlineStrong,
-                                    focusedBorderColor = ext.focusRing,
-                                    unfocusedContainerColor = ext.surface2,
-                                    focusedContainerColor = ext.surface
-                                ),
-                                singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(fareFocusRequester)
-                                    .testTag("commute_fare_input")
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedTextField(
+                        value = fareText,
+                        onValueChange = { if (it.all { ch -> ch.isDigit() || ch == '.' }) fareText = it },
+                        placeholder = {
+                            Text(
+                                text = if (str.isBangla) "যেকোনো ভাড়া লিখুন (যেমন ১৫, ২৫, ৬৫)" else "Enter any custom amount (e.g. 15, 25, 65)",
+                                style = type.bodySm,
+                                color = ext.text3
                             )
-                        }
-                    }
+                        },
+                        prefix = { Text(formatTakaAnnotated("৳ ", FontWeight.Bold), style = type.titleLg, color = ext.primary) },
+                        textStyle = type.titleLg.copy(fontWeight = FontWeight.Bold),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        shape = RoundedCornerShape(layout.rMd),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedBorderColor = if (isCustomAmount) ext.primary else ext.outlineStrong,
+                            focusedBorderColor = ext.focusRing,
+                            unfocusedContainerColor = if (isCustomAmount) ext.primaryContainer.copy(alpha = 0.35f) else ext.surface2,
+                            focusedContainerColor = ext.surface
+                        ),
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(fareFocusRequester)
+                            .testTag("commute_fare_input")
+                    )
 
                     Spacer(Modifier.height(layout.sp12))
                     OutlinedTextField(
@@ -652,6 +632,101 @@ fun CommuteHubScreen(
                                 modifier = Modifier.testTag("commute_wallet_$wId")
                             )
                         }
+                    }
+
+                    Spacer(Modifier.height(layout.sp16))
+                    HorizontalDivider(color = ext.outline)
+                    Spacer(Modifier.height(layout.sp12))
+
+                    val fareVal = fareText.toDoubleOrNull() ?: 0.0
+                    val canSubmit = fareVal > 0.0 || selectedPreset.mode == "On Foot"
+                    val displayModeLabel = str.displayTransportMode(selectedPreset.mode)
+                    val displayWalletLabel = str.displayWallet(PocketTaxonomy.walletNameForId(selectedWalletId))
+                    val pendingSummary = when {
+                        selectedPreset.mode == "On Foot" && fareVal == 0.0 ->
+                            "$displayModeLabel • ৳0 • $displayWalletLabel"
+                        fareVal > 0.0 ->
+                            "$displayModeLabel • ${BdtFormatter.formatWhole(fareVal)} • $displayWalletLabel"
+                        str.isBangla -> "$displayModeLabel • ভাড়া লিখুন • $displayWalletLabel"
+                        else -> "$displayModeLabel • Enter fare • $displayWalletLabel"
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = formatTakaAnnotated(pendingSummary, FontWeight.SemiBold),
+                            style = type.label.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (canSubmit) ext.text else ext.text3,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (!canSubmit) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (str.isBangla) "ভাড়া দিন" else "Enter fare",
+                                style = type.caption,
+                                color = ext.debt,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = {
+                            if (canSubmit) {
+                                onLogTrip(
+                                    selectedPreset.mode,
+                                    fareVal,
+                                    routeNote.trim().ifBlank { "${selectedPreset.mode} commute" },
+                                    selectedPreset.iconKey,
+                                    selectedWalletId
+                                )
+                                routeNote = ""
+                            }
+                        },
+                        enabled = canSubmit,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ext.primary,
+                            contentColor = ext.onPrimary,
+                            disabledContainerColor = ext.surface2,
+                            disabledContentColor = ext.text3
+                        ),
+                        shape = RoundedCornerShape(layout.rLg),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .sizeIn(minHeight = 52.dp)
+                            .testTag("commute_log_trip_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = if (canSubmit) ext.onPrimary else ext.text3,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = formatTakaAnnotated(
+                                when {
+                                    selectedPreset.mode == "On Foot" && fareVal == 0.0 ->
+                                        if (str.isBangla) "হেঁটে যাতায়াত যোগ করুন" else "Log On Foot Walk"
+                                    fareVal <= 0.0 ->
+                                        if (str.isBangla) "ভাড়া লিখুন বা নির্বাচন করুন" else "Select or Enter Fare to Log"
+                                    str.isBangla -> "$displayModeLabel (৳${fareVal.toInt()}) সংরক্ষণ"
+                                    else -> "Log $displayModeLabel (৳${fareVal.toInt()})"
+                                },
+                                FontWeight.Bold
+                            ),
+                            style = type.label.copy(fontWeight = FontWeight.Bold),
+                            color = if (canSubmit) ext.onPrimary else ext.text3,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -1089,7 +1164,14 @@ fun CommuteHubScreen(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = "${log.routeNote} • ${log.walletName} • ${log.timeLabel}",
+                                                text = "${log.routeNote} • ${log.walletName}",
+                                                style = type.bodySm,
+                                                color = ext.text2,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${log.dayOfMonth} $shortMonthLabel • ${log.timeLabel}",
                                                 style = type.caption,
                                                 color = ext.text3,
                                                 maxLines = 1,
@@ -1134,127 +1216,6 @@ fun CommuteHubScreen(
                     onOpenSettings = onOpenSettings,
                     onOpenQuickSettings = onOpenQuickSettings
                 )
-            }
-        }
-
-        // Sticky docked CTA bar positioned cleanly above bottom nav dock / center FAB
-        val fareVal = fareText.toDoubleOrNull() ?: 0.0
-        val canSubmit = fareVal > 0.0 || selectedPreset.mode == "On Foot"
-        val displayModeLabel = str.displayTransportMode(selectedPreset.mode)
-        val displayWalletLabel = str.displayWallet(PocketTaxonomy.walletNameForId(selectedWalletId))
-        val pendingSummary = when {
-            selectedPreset.mode == "On Foot" && fareVal == 0.0 ->
-                "$displayModeLabel • ৳0 • $displayWalletLabel"
-            fareVal > 0.0 ->
-                "$displayModeLabel • ${BdtFormatter.formatWhole(fareVal)} • $displayWalletLabel"
-            str.isBangla -> "$displayModeLabel • ভাড়া নির্বাচন করুন • $displayWalletLabel"
-            else -> "$displayModeLabel • Select fare • $displayWalletLabel"
-        }
-
-        Surface(
-            color = ext.surface,
-            tonalElevation = 0.dp,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .widthIn(max = layout.contentMaxWidth)
-                .padding(bottom = stickyBarBottomOffset)
-                .then(
-                    if (!ext.isDark) {
-                        Modifier.shadow(
-                            elevation = 10.dp,
-                            ambientColor = ext.shadowAmbient,
-                            spotColor = ext.shadowSpot
-                        )
-                    } else Modifier
-                )
-                .testTag("commute_sticky_cta_bar")
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                HorizontalDivider(thickness = 1.dp, color = ext.outline)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = layout.horizontalPadding, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = formatTakaAnnotated(pendingSummary, FontWeight.SemiBold),
-                            style = type.label.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (canSubmit) ext.text else ext.text3,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (!canSubmit) {
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = if (str.isBangla) "ভাড়া দিন" else "Enter fare",
-                                style = type.caption,
-                                color = ext.debt,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
-                    Button(
-                        onClick = {
-                            if (canSubmit) {
-                                onLogTrip(
-                                    selectedPreset.mode,
-                                    fareVal,
-                                    routeNote.trim().ifBlank { "${selectedPreset.mode} commute" },
-                                    selectedPreset.iconKey,
-                                    selectedWalletId
-                                )
-                                routeNote = ""
-                            }
-                        },
-                        enabled = canSubmit,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ext.primary,
-                            contentColor = ext.onPrimary,
-                            disabledContainerColor = ext.surface2,
-                            disabledContentColor = ext.text3
-                        ),
-                        shape = RoundedCornerShape(layout.rLg),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .sizeIn(minHeight = 52.dp)
-                            .testTag("commute_log_trip_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            tint = if (canSubmit) ext.onPrimary else ext.text3,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = formatTakaAnnotated(
-                                when {
-                                    selectedPreset.mode == "On Foot" && fareVal == 0.0 ->
-                                        if (str.isBangla) "হেঁটে যাতায়াত যোগ করুন" else "Log On Foot Walk"
-                                    fareVal <= 0.0 ->
-                                        if (str.isBangla) "ভাড়া লিখুন বা নির্বাচন করুন" else "Select or Enter Fare to Log"
-                                    str.isBangla -> "$displayModeLabel (৳${fareVal.toInt()}) সংরক্ষণ"
-                                    else -> "Log $displayModeLabel (৳${fareVal.toInt()})"
-                                },
-                                FontWeight.Bold
-                            ),
-                            style = type.label.copy(fontWeight = FontWeight.Bold),
-                            color = if (canSubmit) ext.onPrimary else ext.text3,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
             }
         }
     }
