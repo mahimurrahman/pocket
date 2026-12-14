@@ -1961,7 +1961,7 @@ private fun FinancialCalendarCard(
                     Spacer(Modifier.height(8.dp))
                     HorizontalDivider(color = ext.outline)
                     Spacer(Modifier.height(6.dp))
-                    dayTxs.take(3).forEach { tx ->
+                    dayTxs.forEach { tx ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

@@ -46,6 +46,7 @@ import kotlin.math.abs
 
 enum class BackupScope(val id: String, val label: String, val fileBaseName: String) {
     ALL_SEPARATED_ZIP("all", "All (Separated ZIP)", "pocket_separated_backup"),
+    FULL_BACKUP("full", "Full Ledger", "pocket_full_backup"),
     CASH("cash", "Cash", "pocket_cash"),
     BKASH("bkash", "bKash", "pocket_bkash"),
     NAGAD("nagad", "Nagad", "pocket_nagad"),
@@ -53,7 +54,8 @@ enum class BackupScope(val id: String, val label: String, val fileBaseName: Stri
     SAVINGS("savings", "Savings", "pocket_savings"),
     OTHERS("others", "Others", "pocket_others"),
     TRANSPORT("transport", "Transport", "pocket_transport_commute"),
-    PEOPLE("people", "People", "pocket_people_ledger")
+    PEOPLE("people", "People", "pocket_people_ledger"),
+    VAULT("vault", "Vault", "pocket_savings_vault")
 }
 
 sealed interface ImportCommitOutcome {
@@ -763,6 +765,17 @@ class PocketRepository(
         val walletName = PocketTaxonomy.walletNameForId(walletId)
         val amt = abs(principalAmount)
 
+        val isoDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+            .format(Date(timestampMillis))
+        val fp = ImportPipeline.computeFingerprint(
+            dhakaDateIso = isoDate,
+            amountPaisa = PocketLedgerCalculator.toPaisa(amt),
+            kind = if (cleanType == "borrowed") ImportRowKind.BORROWED else ImportRowKind.LENT,
+            walletId = walletId,
+            toWalletId = "",
+            description = "${personName.trim().ifBlank { "Contact" }} ${note.trim()}"
+        )
+
         val entry = PeopleEntryEntity(
             personName = personName.trim().ifBlank { "Contact" },
             entryType = cleanType,
@@ -771,7 +784,8 @@ class PocketRepository(
             originWalletName = walletName,
             adjustOriginWallet = adjustOriginWallet,
             note = note.trim(),
-            timestampMillis = timestampMillis
+            timestampMillis = timestampMillis,
+            fingerprint = fp
         )
         val id = d.insertPeopleEntry(entry)
         if (adjustOriginWallet) {
@@ -893,9 +907,22 @@ class PocketRepository(
         val amt = abs(fare)
         val walletId = PocketTaxonomy.resolveWalletId(walletIdOrName)
         val walletName = PocketTaxonomy.walletNameForId(walletId)
-        val cal = Calendar.getInstance().apply { timeInMillis = timestampMillis }
-        val timeFmt = SimpleDateFormat("dd MMM, hh:mm a", Locale.US).format(Date(timestampMillis))
+        val cal = Calendar.getInstance(ImportPipeline.DHAKA_TZ).apply { timeInMillis = timestampMillis }
+        val timeFmt = SimpleDateFormat("dd MMM, hh:mm a", Locale.US)
+            .apply { timeZone = ImportPipeline.DHAKA_TZ }
+            .format(Date(timestampMillis))
+        val isoDate = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            .apply { timeZone = ImportPipeline.DHAKA_TZ }
+            .format(Date(timestampMillis))
         val note = routeNote.trim().ifBlank { "$mode Trip" }
+        val fp = ImportPipeline.computeFingerprint(
+            dhakaDateIso = isoDate,
+            amountPaisa = PocketLedgerCalculator.toPaisa(amt),
+            kind = ImportRowKind.TRANSPORT,
+            walletId = walletId,
+            toWalletId = "",
+            description = "$mode • $note"
+        )
 
         val linkedTxId = if (amt > 0.0) {
             addTransaction(
@@ -906,6 +933,7 @@ class PocketRepository(
                 type = "expense",
                 timestampMillis = timestampMillis,
                 tagsCsv = "#commute,#${mode.lowercase().replace(" ", "")}",
+                fingerprint = fp,
                 skipCommuteSync = true
             )
         } else 0L
@@ -923,7 +951,8 @@ class PocketRepository(
                 year = cal.get(Calendar.YEAR),
                 timeLabel = timeFmt,
                 linkedTransactionId = linkedTxId,
-                timestampMillis = timestampMillis
+                timestampMillis = timestampMillis,
+                fingerprint = fp
             )
         )
         prefsStore.setTransportPreference(mode = mode, fare = amt, walletId = walletId)
@@ -1156,9 +1185,10 @@ class PocketRepository(
     suspend fun getMirroredFileForScope(scope: BackupScope, isJson: Boolean): File = withContext(Dispatchers.IO) {
         val (fileName, bytes) = exportScopedBackup(scope, isJson)
         val outDir = when (scope) {
-            BackupScope.ALL_SEPARATED_ZIP -> backupsDir()
+            BackupScope.ALL_SEPARATED_ZIP, BackupScope.FULL_BACKUP -> backupsDir()
             BackupScope.TRANSPORT -> File(backupsDir(), "transport").apply { mkdirs() }
             BackupScope.PEOPLE -> File(backupsDir(), "people").apply { mkdirs() }
+            BackupScope.VAULT -> File(backupsDir(), "vault").apply { mkdirs() }
             else -> File(backupsDir(), "wallets").apply { mkdirs() }
         }
         val file = File(outDir, fileName)
@@ -1197,11 +1227,18 @@ class PocketRepository(
     }
 
     suspend fun exportScopedBackup(scope: BackupScope, isJson: Boolean): Pair<String, ByteArray> = withContext(Dispatchers.IO) {
-        val dateStamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+        val dateStamp = SimpleDateFormat("yyyyMMdd", Locale.US)
+            .apply { timeZone = ImportPipeline.DHAKA_TZ }
+            .format(Date())
         when (scope) {
             BackupScope.ALL_SEPARATED_ZIP -> {
                 val name = "${scope.fileBaseName}_$dateStamp.zip"
                 name to exportSeparatedZipBytes()
+            }
+            BackupScope.FULL_BACKUP -> {
+                val ext = if (isJson) "json" else "csv"
+                val content = if (isJson) exportFullJsonBackup() else exportUtf8BomCsv()
+                "${scope.fileBaseName}_$dateStamp.$ext" to content.toByteArray(Charsets.UTF_8)
             }
             BackupScope.TRANSPORT -> {
                 val ext = if (isJson) "json" else "csv"
@@ -1211,6 +1248,11 @@ class PocketRepository(
             BackupScope.PEOPLE -> {
                 val ext = if (isJson) "json" else "csv"
                 val content = if (isJson) exportPeopleJson() else exportPeopleCsv()
+                "${scope.fileBaseName}_$dateStamp.$ext" to content.toByteArray(Charsets.UTF_8)
+            }
+            BackupScope.VAULT -> {
+                val ext = if (isJson) "json" else "csv"
+                val content = if (isJson) exportVaultActivityJson() else exportVaultActivityCsv()
                 "${scope.fileBaseName}_$dateStamp.$ext" to content.toByteArray(Charsets.UTF_8)
             }
             else -> {
@@ -1250,10 +1292,13 @@ class PocketRepository(
         val wallets = d.getWalletsOnce()
         val commutes = d.getActiveCommuteLogsOnce()
         val people = d.getActivePeopleEntriesOnce()
+        val dhakaNow = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+            .apply { timeZone = ImportPipeline.DHAKA_TZ }
+            .format(Date())
         return JSONObject().apply {
             put("app", "POCKET")
             put("format", "separated_multi_file_v1")
-            put("exportedAt", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date()))
+            put("exportedAt", dhakaNow)
             put("wallets", JSONArray().apply {
                 wallets.forEach { w ->
                     put(
@@ -1290,8 +1335,9 @@ class PocketRepository(
         val wName = PocketTaxonomy.walletNameForId(cleanId)
         val wallet = d.getWalletById(cleanId)
         val txs = d.getActiveTransactionsOnce().filter { it.walletId == cleanId || it.toWalletId == cleanId }
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFmt = SimpleDateFormat("EEE", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val dayFmt = SimpleDateFormat("EEE", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val expFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
 
         JSONObject().apply {
             put("app", "POCKET")
@@ -1300,7 +1346,7 @@ class PocketRepository(
             put("walletId", cleanId)
             put("walletName", wName)
             put("balance", wallet?.balance ?: 0.0)
-            put("exportedAt", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date()))
+            put("exportedAt", expFmt.format(Date()))
             put("transactions", JSONArray().apply {
                 txs.forEach { t ->
                     val dt = Date(t.timestampMillis)
@@ -1326,6 +1372,7 @@ class PocketRepository(
                             .put("iconKey", t.iconKey)
                             .put("tagsCsv", t.tagsCsv)
                             .put("note", t.note)
+                            .put("fingerprint", t.fingerprint)
                     )
                 }
             })
@@ -1340,13 +1387,14 @@ class PocketRepository(
 
     suspend fun exportTransportJson(): String = withContext(Dispatchers.IO) {
         val commutes = activeDao().getActiveCommuteLogsOnce()
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFmt = SimpleDateFormat("EEE", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val dayFmt = SimpleDateFormat("EEE", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val expFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
         JSONObject().apply {
             put("app", "POCKET")
             put("schemaVersion", 4)
             put("scope", "transport")
-            put("exportedAt", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date()))
+            put("exportedAt", expFmt.format(Date()))
             put("tripCount", commutes.size)
             put("totalTransportSpendBdt", commutes.sumOf { it.fare })
             put("commuteLogs", JSONArray().apply {
@@ -1365,9 +1413,11 @@ class PocketRepository(
                             .put("monthIndex", c.monthIndex)
                             .put("year", c.year)
                             .put("timeLabel", c.timeLabel)
+                            .put("linkedTransactionId", c.linkedTransactionId)
                             .put("timestampMillis", c.timestampMillis)
                             .put("isoDate", isoFmt.format(dt))
                             .put("dayOfWeek", dayFmt.format(dt))
+                            .put("fingerprint", c.fingerprint)
                     )
                 }
             })
@@ -1376,9 +1426,9 @@ class PocketRepository(
 
     suspend fun exportTransportCsv(): String = withContext(Dispatchers.IO) {
         val commutes = activeDao().getActiveCommuteLogsOnce()
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFmt = SimpleDateFormat("EEE", Locale.US)
-        val humanDateFmt = SimpleDateFormat("dd MMM yyyy", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val dayFmt = SimpleDateFormat("EEE", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val humanDateFmt = SimpleDateFormat("dd MMM yyyy", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
         val sb = StringBuilder()
         sb.append('\uFEFF')
         sb.append("id,iso_date,day_of_week,date,time,timestamp_ms,mode,fare_bdt,wallet,route_note\r\n")
@@ -1402,13 +1452,14 @@ class PocketRepository(
         val d = activeDao()
         val people = d.getActivePeopleEntriesOnce()
         val repayments = d.getAllRepaymentsOnce()
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFmt = SimpleDateFormat("EEE", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val dayFmt = SimpleDateFormat("EEE", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val expFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
         JSONObject().apply {
             put("app", "POCKET")
             put("schemaVersion", 4)
             put("scope", "people")
-            put("exportedAt", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date()))
+            put("exportedAt", expFmt.format(Date()))
             put("peopleLedger", JSONArray().apply {
                 people.forEach { p ->
                     val dt = Date(p.timestampMillis)
@@ -1425,6 +1476,7 @@ class PocketRepository(
                             .put("timestampMillis", p.timestampMillis)
                             .put("isoDate", isoFmt.format(dt))
                             .put("dayOfWeek", dayFmt.format(dt))
+                            .put("fingerprint", p.fingerprint)
                     )
                 }
             })
@@ -1452,15 +1504,20 @@ class PocketRepository(
         val d = activeDao()
         val people = d.getActivePeopleEntriesOnce()
         val repsByEntry = d.getAllRepaymentsOnce().groupBy { it.peopleEntryId }
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFmt = SimpleDateFormat("EEE", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val dayFmt = SimpleDateFormat("EEE", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
         val sb = StringBuilder()
         sb.append('\uFEFF')
-        sb.append("id,iso_date,day_of_week,timestamp_ms,entry_type,person_name,principal_bdt,repaid_bdt,remaining_bdt,origin_wallet,note\r\n")
+        sb.append("id,iso_date,day_of_week,timestamp_ms,entry_type,person_name,principal_bdt,repaid_bdt,remaining_bdt,origin_wallet,adjust_origin_wallet,status,note\r\n")
         people.forEach { p ->
             val dt = Date(p.timestampMillis)
             val repaid = repsByEntry[p.id].orEmpty().sumOf { it.amount }
             val rem = (p.principalAmount - repaid).coerceAtLeast(0.0)
+            val status = when {
+                rem <= 0.009 -> "SETTLED"
+                repaid > 0.009 -> "PARTIAL"
+                else -> "OPEN"
+            }
             sb.append(p.id).append(',')
             sb.append(csvEscape(isoFmt.format(dt))).append(',')
             sb.append(csvEscape(dayFmt.format(dt))).append(',')
@@ -1471,6 +1528,8 @@ class PocketRepository(
             sb.append(String.format(Locale.US, "%.2f", repaid)).append(',')
             sb.append(String.format(Locale.US, "%.2f", rem)).append(',')
             sb.append(csvEscape(p.originWalletName)).append(',')
+            sb.append(p.adjustOriginWallet).append(',')
+            sb.append(csvEscape(status)).append(',')
             sb.append(csvEscape(p.note)).append("\r\n")
         }
         sb.toString()
@@ -1478,18 +1537,21 @@ class PocketRepository(
 
     private suspend fun exportVaultActivityJson(): String {
         val acts = activeDao().getActiveVaultActivityOnce()
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFmt = SimpleDateFormat("EEE", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val dayFmt = SimpleDateFormat("EEE", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val expFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
         return JSONObject().apply {
             put("app", "POCKET")
             put("schemaVersion", 4)
             put("scope", "vault")
+            put("exportedAt", expFmt.format(Date()))
             put("vaultActivities", JSONArray().apply {
                 acts.forEach { v ->
                     val dt = Date(v.timestampMillis)
                     put(
                         JSONObject()
                             .put("id", v.id)
+                            .put("type", if (v.amount >= 0.0) "vault_deposit" else "vault_withdraw")
                             .put("title", v.title)
                             .put("subtitle", v.subtitle)
                             .put("amount", v.amount)
@@ -1498,6 +1560,7 @@ class PocketRepository(
                             .put("timestampMillis", v.timestampMillis)
                             .put("isoDate", isoFmt.format(dt))
                             .put("dayOfWeek", dayFmt.format(dt))
+                            .put("fingerprint", v.fingerprint)
                     )
                 }
             })
@@ -1506,29 +1569,34 @@ class PocketRepository(
 
     private suspend fun exportVaultActivityCsv(): String {
         val acts = activeDao().getActiveVaultActivityOnce()
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFmt = SimpleDateFormat("EEE", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val dayFmt = SimpleDateFormat("EEE", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
         val sb = StringBuilder()
         sb.append('\uFEFF')
-        sb.append("id,iso_date,day_of_week,timestamp_ms,title,wallet,amount_bdt,subtitle\r\n")
+        sb.append("id,iso_date,day_of_week,timestamp_ms,type,title,wallet,to_wallet,amount_bdt,subtitle\r\n")
         acts.forEach { v ->
             val dt = Date(v.timestampMillis)
+            val isDeposit = v.amount >= 0.0
+            val fromW = if (isDeposit) v.walletName else "Savings"
+            val toW = if (isDeposit) "Savings" else v.walletName
             sb.append(v.id).append(',')
             sb.append(csvEscape(isoFmt.format(dt))).append(',')
             sb.append(csvEscape(dayFmt.format(dt))).append(',')
             sb.append(v.timestampMillis).append(',')
+            sb.append(csvEscape(if (isDeposit) "vault_deposit" else "vault_withdraw")).append(',')
             sb.append(csvEscape(v.title)).append(',')
-            sb.append(csvEscape(v.walletName)).append(',')
-            sb.append(String.format(Locale.US, "%.2f", v.amount)).append(',')
+            sb.append(csvEscape(fromW)).append(',')
+            sb.append(csvEscape(toW)).append(',')
+            sb.append(String.format(Locale.US, "%.2f", abs(v.amount))).append(',')
             sb.append(csvEscape(v.subtitle)).append("\r\n")
         }
         return sb.toString()
     }
 
     private fun formatTransactionsCsv(txs: List<TransactionEntity>): String {
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFmt = SimpleDateFormat("EEE", Locale.US)
-        val humanDateFmt = SimpleDateFormat("dd MMM yyyy", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val dayFmt = SimpleDateFormat("EEE", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val humanDateFmt = SimpleDateFormat("dd MMM yyyy", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
         val sb = StringBuilder()
         sb.append('\uFEFF')
         sb.append("id,iso_date,day_of_week,date,time,timestamp_ms,type,category,wallet,to_wallet,title,amount_bdt,note\r\n")
@@ -1567,13 +1635,15 @@ class PocketRepository(
         val prefs = preferences.value
         val savingsBalance = wallets.firstOrNull { it.id == "savings" }?.balance ?: 0.0
 
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFmt = SimpleDateFormat("EEE", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val dayFmt = SimpleDateFormat("EEE", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val expFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
 
         val root = JSONObject()
         root.put("app", "POCKET")
+        root.put("format", "full_snapshot_v4")
         root.put("schemaVersion", 4)
-        root.put("exportedAt", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date()))
+        root.put("exportedAt", expFmt.format(Date()))
         root.put("displayName", prefs.displayName)
         root.put("monthlyEarningTarget", prefs.monthlyEarningTarget)
         root.put("vaultPrincipal", savingsBalance)
@@ -1610,6 +1680,7 @@ class PocketRepository(
             put("isDeleted", t.isDeleted)
             put("deletedAt", t.deletedAt ?: JSONObject.NULL)
             put("note", t.note)
+            put("fingerprint", t.fingerprint)
         }
         root.put("transactions", JSONArray().apply { (activeTxs + trashTxs).forEach { put(txToJson(it)) } })
 
@@ -1628,6 +1699,7 @@ class PocketRepository(
             put("timestampMillis", p.timestampMillis)
             put("isoDate", isoFmt.format(dt))
             put("dayOfWeek", dayFmt.format(dt))
+            put("fingerprint", p.fingerprint)
         }
         root.put("peopleLedger", JSONArray().apply { (activePeople + trashPeople).forEach { put(peopleToJson(it)) } })
 
@@ -1654,6 +1726,7 @@ class PocketRepository(
                 val dt = Date(c.timestampMillis)
                 put(
                     JSONObject()
+                        .put("id", c.id)
                         .put("mode", c.mode)
                         .put("fare", c.fare)
                         .put("routeNote", c.routeNote)
@@ -1664,11 +1737,13 @@ class PocketRepository(
                         .put("monthIndex", c.monthIndex)
                         .put("year", c.year)
                         .put("timeLabel", c.timeLabel)
+                        .put("linkedTransactionId", c.linkedTransactionId)
                         .put("isDeleted", c.isDeleted)
                         .put("deletedAt", c.deletedAt ?: JSONObject.NULL)
                         .put("timestampMillis", c.timestampMillis)
                         .put("isoDate", isoFmt.format(dt))
                         .put("dayOfWeek", dayFmt.format(dt))
+                        .put("fingerprint", c.fingerprint)
                 )
             }
         })
@@ -1678,6 +1753,8 @@ class PocketRepository(
                 val dt = Date(v.timestampMillis)
                 put(
                     JSONObject()
+                        .put("id", v.id)
+                        .put("type", if (v.amount >= 0.0) "vault_deposit" else "vault_withdraw")
                         .put("title", v.title)
                         .put("subtitle", v.subtitle)
                         .put("amount", v.amount)
@@ -1689,6 +1766,7 @@ class PocketRepository(
                         .put("timestampMillis", v.timestampMillis)
                         .put("isoDate", isoFmt.format(dt))
                         .put("dayOfWeek", dayFmt.format(dt))
+                        .put("fingerprint", v.fingerprint)
                 )
             }
         })
@@ -1710,9 +1788,9 @@ class PocketRepository(
 
     suspend fun exportUtf8BomCsv(): String = withContext(Dispatchers.IO) {
         val txs = activeDao().getActiveTransactionsOnce()
-        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFmt = SimpleDateFormat("EEE", Locale.US)
-        val humanDateFmt = SimpleDateFormat("dd MMM yyyy", Locale.US)
+        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val dayFmt = SimpleDateFormat("EEE", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+        val humanDateFmt = SimpleDateFormat("dd MMM yyyy", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
         val sb = StringBuilder()
         sb.append('\uFEFF')
         sb.append("id,iso_date,day_of_week,date,time,timestamp_ms,type,category,wallet,to_wallet,title,amount_bdt,note\r\n")
@@ -1790,11 +1868,14 @@ class PocketRepository(
         for (candidate in candidates) {
             for (pattern in patterns) {
                 val parsed = runCatching {
-                    val sdf = SimpleDateFormat(pattern, Locale.US).apply { isLenient = false }
+                    val sdf = SimpleDateFormat(pattern, Locale.US).apply {
+                        timeZone = ImportPipeline.DHAKA_TZ
+                        isLenient = false
+                    }
                     sdf.parse(candidate)
                 }.getOrNull()
                 if (parsed != null) {
-                    val cal = Calendar.getInstance().apply { time = parsed }
+                    val cal = Calendar.getInstance(ImportPipeline.DHAKA_TZ).apply { time = parsed }
                     // If pattern had no time component, anchor cleanly to 12:00 PM local to avoid timezone day-shift
                     if (!pattern.contains("H") && !pattern.contains("h")) {
                         cal.set(Calendar.HOUR_OF_DAY, 12)
@@ -1808,7 +1889,7 @@ class PocketRepository(
         }
 
         if (year != null && year in 2000..2100 && monthIndex != null && monthIndex in 0..11 && dayOfMonth != null && dayOfMonth in 1..31) {
-            return Calendar.getInstance().apply {
+            return Calendar.getInstance(ImportPipeline.DHAKA_TZ).apply {
                 set(Calendar.YEAR, year)
                 set(Calendar.MONTH, monthIndex)
                 set(Calendar.DAY_OF_MONTH, dayOfMonth)
@@ -1834,6 +1915,7 @@ class PocketRepository(
             addAll(d.getActiveTransactionFingerprints())
             addAll(d.getActivePeopleFingerprints())
             addAll(d.getActiveCommuteFingerprints())
+            addAll(d.getActiveVaultFingerprints())
         }
         ImportPipeline.analyzeBytes(
             bytes = bytes,
@@ -1979,7 +2061,11 @@ class PocketRepository(
                             transferCount++
                         }
                         ImportRowKind.VAULT_WITHDRAW -> {
-                            val dest = if (row.toWalletId.isBlank() || row.toWalletId == "savings") "cash" else row.toWalletId
+                            val dest = when {
+                                row.toWalletId.isNotBlank() && row.toWalletId != "savings" -> row.toWalletId
+                                row.walletId.isNotBlank() && row.walletId != "savings" -> row.walletId
+                                else -> "cash"
+                            }
                             addCrossWalletTransfer(
                                 fromWalletIdOrName = "savings",
                                 toWalletIdOrName = dest,
@@ -1995,7 +2081,7 @@ class PocketRepository(
                         }
                         ImportRowKind.LENT, ImportRowKind.BORROWED -> {
                             val isLent = row.kind == ImportRowKind.LENT
-                            d.insertPeopleEntry(
+                            val newPeopleId = d.insertPeopleEntry(
                                 PeopleEntryEntity(
                                     personName = row.personName.ifBlank { row.title }.ifBlank { "Contact" },
                                     entryType = if (isLent) "lent" else "borrowed",
@@ -2013,6 +2099,25 @@ class PocketRepository(
                                 val delta = if (isLent) -amtBdt else amtBdt
                                 d.adjustWalletBalance(row.walletId, delta)
                                 batchPeopleWalletDeltaPaisa += if (isLent) -row.amountPaisa else row.amountPaisa
+                            }
+                            row.repayments.forEach { rep ->
+                                if (rep.amountPaisa > 0L) {
+                                    val repAmt = rep.amountPaisa / 100.0
+                                    val repWallet = PocketTaxonomy.resolveWalletId(rep.walletId)
+                                    d.insertRepayment(
+                                        PeopleRepaymentEntity(
+                                            peopleEntryId = newPeopleId,
+                                            amount = repAmt,
+                                            walletId = repWallet,
+                                            walletName = PocketTaxonomy.walletNameForId(repWallet),
+                                            note = rep.note,
+                                            timestampMillis = rep.timestampMillis.takeIf { it > 0L } ?: row.timestampMillis
+                                        )
+                                    )
+                                    val repDelta = if (isLent) repAmt else -repAmt
+                                    d.adjustWalletBalance(repWallet, repDelta)
+                                    batchPeopleWalletDeltaPaisa += if (isLent) rep.amountPaisa else -rep.amountPaisa
+                                }
                             }
                             peopleCount++
                         }
@@ -2097,9 +2202,19 @@ class PocketRepository(
                 }
             }
             val people = d.getPeopleByImportBatch(batchId)
-            people.filter { !it.isDeleted && it.adjustOriginWallet }.forEach { p ->
-                val originDelta = if (p.entryType == "lent") -p.principalAmount else p.principalAmount
-                d.adjustWalletBalance(p.originWalletId, -originDelta)
+            people.forEach { p ->
+                val reps = d.getRepaymentsForEntryOnce(p.id)
+                if (!p.isDeleted) {
+                    if (p.adjustOriginWallet) {
+                        val originDelta = if (p.entryType == "lent") -p.principalAmount else p.principalAmount
+                        d.adjustWalletBalance(p.originWalletId, -originDelta)
+                    }
+                    reps.forEach { rep ->
+                        val repDelta = if (p.entryType == "lent") rep.amount else -rep.amount
+                        d.adjustWalletBalance(rep.walletId, -repDelta)
+                    }
+                }
+                d.deleteRepaymentsForEntry(p.id)
             }
             d.deleteCommutesByImportBatch(batchId)
             d.deleteVaultActivitiesByImportBatch(batchId)
@@ -2174,6 +2289,9 @@ class PocketRepository(
             entries.filterKeys { it.startsWith("people/") && it.endsWith(".json") }.values.forEach { pJson ->
                 total += importScopedJson(JSONObject(pJson.removePrefix("\uFEFF").trim()), seenTransferKeys)
             }
+            entries.filterKeys { it.startsWith("vault/") && it.endsWith(".json") }.values.forEach { vJson ->
+                total += importScopedJson(JSONObject(vJson.removePrefix("\uFEFF").trim()), seenTransferKeys)
+            }
             mirrorIfReal()
             return@withContext total
         }
@@ -2227,12 +2345,15 @@ class PocketRepository(
                 }
             }
             "transport" -> {
-                val cal = Calendar.getInstance()
-                val timeFmt = SimpleDateFormat("hh:mm a", Locale.US)
+                val cal = Calendar.getInstance(ImportPipeline.DHAKA_TZ)
+                val timeFmt = SimpleDateFormat("dd MMM, hh:mm a", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+                val activeTxs = d.getActiveTransactionsOnce()
                 obj.optJSONArray("commuteLogs")?.let { arr ->
                     for (i in 0 until arr.length()) {
                         val c = arr.optJSONObject(i) ?: continue
-                        val wId = PocketTaxonomy.resolveWalletId(c.optString("walletId", c.optString("walletName", "cash")))
+                        val wId = PocketTaxonomy.resolveWalletId(
+                            c.optString("walletId", c.optString("walletName", c.optString("wallet", "cash")))
+                        )
                         val ts = resolveRestoredTimestamp(
                             timestampMillisRaw = if (c.has("timestampMillis")) c.optLong("timestampMillis", 0L) else null,
                             isoDate = c.optString("isoDate", ""),
@@ -2246,18 +2367,40 @@ class PocketRepository(
                         val fare = abs(c.optDouble("fare", 0.0))
                         val mode = c.optString("mode", "Rickshaw")
                         val routeNote = c.optString("routeNote", "$mode commute")
+                        val existingTx = activeTxs.firstOrNull { tx ->
+                            tx.type == "expense" &&
+                                tx.category.equals("Transport", ignoreCase = true) &&
+                                tx.walletId == wId &&
+                                abs(abs(tx.amount) - fare) < 0.01 &&
+                                tx.timestampMillis == ts
+                        }
+                        val linkedId = if (existingTx != null) {
+                            existingTx.id
+                        } else if (fare > 0.0) {
+                            addTransaction(
+                                title = "$mode • $routeNote",
+                                category = "Transport",
+                                walletIdOrName = wId,
+                                amountAbs = fare,
+                                type = "expense",
+                                timestampMillis = ts,
+                                tagsCsv = "#commute,#imported",
+                                skipCommuteSync = true
+                            )
+                        } else 0L
                         d.insertCommuteLog(
                             CommuteLogEntity(
                                 mode = mode,
                                 fare = fare,
                                 routeNote = routeNote,
-                                iconKey = c.optString("iconKey", "pedal_bike"),
+                                iconKey = c.optString("iconKey", PocketTaxonomy.iconKeyForTransportMode(mode)),
                                 walletId = wId,
                                 walletName = PocketTaxonomy.walletNameForId(wId),
                                 dayOfMonth = cal.get(Calendar.DAY_OF_MONTH),
                                 monthIndex = cal.get(Calendar.MONTH),
                                 year = cal.get(Calendar.YEAR),
                                 timeLabel = c.optString("timeLabel", timeFmt.format(Date(ts))),
+                                linkedTransactionId = linkedId,
                                 timestampMillis = ts
                             )
                         )
@@ -2266,23 +2409,88 @@ class PocketRepository(
                 }
             }
             "people" -> {
+                val idMap = mutableMapOf<Long, Long>()
+                val entryTypesByNewId = mutableMapOf<Long, String>()
                 obj.optJSONArray("peopleLedger")?.let { arr ->
                     for (i in 0 until arr.length()) {
                         val p = arr.optJSONObject(i) ?: continue
+                        val oldId = p.optLong("id", -1L)
+                        val entryType = p.optString("entryType", "lent")
                         val ts = resolveRestoredTimestamp(
                             timestampMillisRaw = if (p.has("timestampMillis")) p.optLong("timestampMillis", 0L) else null,
                             isoDate = p.optString("isoDate", "")
                         )
-                        addPeopleEntry(
+                        val newId = addPeopleEntry(
                             personName = p.optString("personName", "Contact"),
-                            entryType = p.optString("entryType", "lent"),
+                            entryType = entryType,
                             principalAmount = abs(p.optDouble("principalAmount", 0.0)),
                             originWalletIdOrName = p.optString("originWalletId", p.optString("originWalletName", "cash")),
                             adjustOriginWallet = p.optBoolean("adjustOriginWallet", false),
                             note = p.optString("note", ""),
                             timestampMillis = ts
                         )
+                        if (oldId > 0L) {
+                            idMap[oldId] = newId
+                            entryTypesByNewId[newId] = entryType.lowercase(Locale.US)
+                        }
                         count++
+                    }
+                }
+                obj.optJSONArray("peopleRepayments")?.let { rArr ->
+                    for (i in 0 until rArr.length()) {
+                        val r = rArr.optJSONObject(i) ?: continue
+                        val newEntryId = idMap[r.optLong("peopleEntryId", -1L)] ?: continue
+                        val repWalletId = PocketTaxonomy.resolveWalletId(r.optString("walletId", r.optString("walletName", "cash")))
+                        val repAmt = abs(r.optDouble("amount", 0.0))
+                        if (repAmt <= 0.0) continue
+                        val ts = resolveRestoredTimestamp(
+                            timestampMillisRaw = if (r.has("timestampMillis")) r.optLong("timestampMillis", 0L) else null,
+                            isoDate = r.optString("isoDate", "")
+                        )
+                        d.insertRepayment(
+                            PeopleRepaymentEntity(
+                                peopleEntryId = newEntryId,
+                                amount = repAmt,
+                                walletId = repWalletId,
+                                walletName = PocketTaxonomy.walletNameForId(repWalletId),
+                                note = r.optString("note", ""),
+                                timestampMillis = ts
+                            )
+                        )
+                        val isLent = entryTypesByNewId[newEntryId] != "borrowed"
+                        d.adjustWalletBalance(repWalletId, if (isLent) repAmt else -repAmt)
+                    }
+                }
+            }
+            "vault" -> {
+                obj.optJSONArray("vaultActivities")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val v = arr.optJSONObject(i) ?: continue
+                        val rawAmt = v.optDouble("amount", 0.0)
+                        val amtAbs = abs(rawAmt)
+                        if (amtAbs <= 0.0) continue
+                        val wId = PocketTaxonomy.resolveWalletId(v.optString("walletId", v.optString("walletName", "cash")))
+                        val ts = resolveRestoredTimestamp(
+                            timestampMillisRaw = if (v.has("timestampMillis")) v.optLong("timestampMillis", 0L) else null,
+                            isoDate = v.optString("isoDate", "")
+                        )
+                        val vType = v.optString("type", "").lowercase(Locale.US)
+                        val isWithdraw = vType == "vault_withdraw" || rawAmt < 0.0 ||
+                            v.optString("title", "").contains("withdraw", ignoreCase = true)
+                        val fromId = if (isWithdraw) "savings" else wId
+                        val toId = if (isWithdraw) wId else "savings"
+                        val key = "$fromId|$toId|$amtAbs|$ts"
+                        if (seenTransferKeys.add(key)) {
+                            addCrossWalletTransfer(
+                                fromWalletIdOrName = fromId,
+                                toWalletIdOrName = toId,
+                                amountAbs = amtAbs,
+                                title = v.optString("title", ""),
+                                note = v.optString("subtitle", ""),
+                                timestampMillis = ts
+                            )
+                            count++
+                        }
                     }
                 }
             }
@@ -2302,75 +2510,105 @@ class PocketRepository(
         if (effectiveIsJson) {
             val obj = JSONObject(cleaned)
 
-            // Handle scoped single-wallet / transport / people JSON cleanly without wiping other accounts!
+            // Handle scoped single-wallet / transport / people / vault JSON cleanly without wiping other accounts!
             val scope = obj.optString("scope", "").lowercase(Locale.US)
-            if (scope in listOf("wallet", "transport", "people")) {
+            if (scope in listOf("wallet", "transport", "people", "vault")) {
                 importedCount = importScopedJson(obj)
                 mirrorIfReal()
                 return@withContext importedCount
             }
 
             // Atomic replace-restore for full snapshot so reinstalling NEVER creates duplicates or drifted balances
-            d.clearAllTransactions()
-            d.clearAllRepayments()
-            d.clearPeopleEntries()
-            d.clearCommuteLogs()
-            d.clearVaultActivity()
-            d.clearAiChatMessages()
-            d.insertWallets(defaultEmptyWallets())
+            val dhakaIsoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+            val dhakaDateFmt = SimpleDateFormat("EEE, dd MMM yyyy", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+            val dhakaTimeFmt = SimpleDateFormat("hh:mm a", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
+            val dhakaCommuteTimeFmt = SimpleDateFormat("dd MMM, hh:mm a", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
 
-            val hasExplicitWallets = obj.optJSONArray("wallets")?.let { wArr ->
-                var found = false
-                for (i in 0 until wArr.length()) {
-                    val w = wArr.optJSONObject(i) ?: continue
-                    val id = PocketTaxonomy.resolveWalletId(w.optString("id", w.optString("name", "cash")))
-                    d.setWalletBalance(id, w.optDouble("balance", 0.0))
-                    found = true
-                }
-                found
-            } ?: false
+            activeDb().withTransaction {
+                d.clearAllTransactions()
+                d.clearAllRepayments()
+                d.clearPeopleEntries()
+                d.clearCommuteLogs()
+                d.clearVaultActivity()
+                d.clearAiChatMessages()
+                d.insertWallets(defaultEmptyWallets())
 
-            if (obj.has("vaultPrincipal") && (d.getWalletById("savings")?.balance ?: 0.0) == 0.0) {
-                d.setWalletBalance("savings", obj.optDouble("vaultPrincipal", 0.0))
-            }
-            if (obj.has("monthlyEarningTarget")) {
-                prefsStore.setMonthlyEarningTarget(obj.optDouble("monthlyEarningTarget", 0.0))
-            }
-            if (obj.has("vaultGoal")) {
-                prefsStore.setVaultGoal(obj.optDouble("vaultGoal", 500_000.0))
-            }
-            if (obj.has("displayName")) {
-                prefsStore.setDisplayName(obj.optString("displayName", ""))
-            }
-
-            obj.optJSONArray("transactions")?.let { txArr ->
-                for (i in 0 until txArr.length()) {
-                    val t = txArr.optJSONObject(i) ?: continue
-                    val walletId = PocketTaxonomy.resolveWalletId(t.optString("walletId", t.optString("walletName", "cash")))
-                    val toWIdRaw = t.optString("toWalletId", t.optString("toWalletName", ""))
-                    val toWId = if (toWIdRaw.isNotBlank()) PocketTaxonomy.resolveWalletId(toWIdRaw) else ""
-                    val amt = t.optDouble("amount", 0.0)
-                    val type = t.optString("type", if (amt >= 0) "income" else "expense")
-                    val cat = t.optString("category", "Others")
-                    val ts = resolveRestoredTimestamp(
-                        timestampMillisRaw = if (t.has("timestampMillis")) t.optLong("timestampMillis", 0L) else null,
-                        isoDate = t.optString("isoDate", ""),
-                        dateStr = t.optString("dateGroupLabel", t.optString("date", "")),
-                        timeStr = t.optString("timeLabel", t.optString("time", "")),
-                        dayOfMonth = if (t.has("dayOfMonth")) t.optInt("dayOfMonth") else null,
-                        monthIndex = if (t.has("monthIndex")) t.optInt("monthIndex") else null,
-                        year = if (t.has("year")) t.optInt("year") else null
-                    )
-                    val cal = Calendar.getInstance().apply { timeInMillis = ts }
-                    val restoredDateLabel = SimpleDateFormat("EEE, dd MMM yyyy", Locale.US).format(Date(ts)).uppercase(Locale.US)
-                    val restoredTimeLabel = t.optString("timeLabel", "").ifBlank {
-                        SimpleDateFormat("hh:mm a", Locale.US).format(Date(ts))
+                val hasExplicitWallets = obj.optJSONArray("wallets")?.let { wArr ->
+                    var found = false
+                    for (i in 0 until wArr.length()) {
+                        val w = wArr.optJSONObject(i) ?: continue
+                        val id = PocketTaxonomy.resolveWalletId(w.optString("id", w.optString("name", "cash")))
+                        d.setWalletBalance(id, w.optDouble("balance", 0.0))
+                        found = true
                     }
-                    val isDeleted = t.optBoolean("isDeleted", false)
+                    found
+                } ?: false
 
-                    d.insertTransaction(
-                        TransactionEntity(
-                            title = t.optString("title", cat),
+                if (obj.has("vaultPrincipal") && (d.getWalletById("savings")?.balance ?: 0.0) == 0.0) {
+                    d.setWalletBalance("savings", obj.optDouble("vaultPrincipal", 0.0))
+                }
+                if (obj.has("monthlyEarningTarget")) {
+                    prefsStore.setMonthlyEarningTarget(obj.optDouble("monthlyEarningTarget", 0.0))
+                }
+                if (obj.has("vaultGoal")) {
+                    prefsStore.setVaultGoal(obj.optDouble("vaultGoal", 500_000.0))
+                }
+                if (obj.has("displayName")) {
+                    prefsStore.setDisplayName(obj.optString("displayName", ""))
+                }
+
+                val txIdMap = mutableMapOf<Long, Long>()
+                val restoredTransportTxs = mutableListOf<Pair<Long, TransactionEntity>>()
+                val restoredVaultTransfers = mutableListOf<TransactionEntity>()
+
+                obj.optJSONArray("transactions")?.let { txArr ->
+                    for (i in 0 until txArr.length()) {
+                        val t = txArr.optJSONObject(i) ?: continue
+                        val oldTxId = t.optLong("id", -1L)
+                        val walletId = PocketTaxonomy.resolveWalletId(
+                            t.optString("walletId", t.optString("walletName", t.optString("wallet", "cash")))
+                        )
+                        val toWIdRaw = t.optString("toWalletId", t.optString("toWalletName", t.optString("to_wallet", "")))
+                        val toWId = if (toWIdRaw.isNotBlank()) PocketTaxonomy.resolveWalletId(toWIdRaw) else ""
+                        val amt = t.optDouble("amount", 0.0)
+                        val type = t.optString("type", if (amt >= 0) "income" else "expense")
+                        val cat = t.optString("category", "Others")
+                        val ts = resolveRestoredTimestamp(
+                            timestampMillisRaw = if (t.has("timestampMillis")) t.optLong("timestampMillis", 0L) else null,
+                            isoDate = t.optString("isoDate", ""),
+                            dateStr = t.optString("dateGroupLabel", t.optString("date", "")),
+                            timeStr = t.optString("timeLabel", t.optString("time", "")),
+                            dayOfMonth = if (t.has("dayOfMonth")) t.optInt("dayOfMonth") else null,
+                            monthIndex = if (t.has("monthIndex")) t.optInt("monthIndex") else null,
+                            year = if (t.has("year")) t.optInt("year") else null
+                        )
+                        val cal = Calendar.getInstance(ImportPipeline.DHAKA_TZ).apply { timeInMillis = ts }
+                        val restoredDateLabel = dhakaDateFmt.format(Date(ts)).uppercase(Locale.US)
+                        val restoredTimeLabel = t.optString("timeLabel", "").ifBlank { dhakaTimeFmt.format(Date(ts)) }
+                        val isDeleted = t.optBoolean("isDeleted", false)
+                        val title = t.optString("title", cat)
+                        val note = t.optString("note", "")
+                        val fpKind = when {
+                            type == "income" -> ImportRowKind.INCOME
+                            type == "transfer" && toWId == "savings" -> ImportRowKind.VAULT_DEPOSIT
+                            type == "transfer" && walletId == "savings" -> ImportRowKind.VAULT_WITHDRAW
+                            type == "transfer" -> ImportRowKind.TRANSFER
+                            cat.equals("Transport", ignoreCase = true) -> ImportRowKind.TRANSPORT
+                            else -> ImportRowKind.EXPENSE
+                        }
+                        val fp = t.optString("fingerprint", "").ifBlank {
+                            ImportPipeline.computeFingerprint(
+                                dhakaDateIso = dhakaIsoFmt.format(Date(ts)),
+                                amountPaisa = PocketLedgerCalculator.toPaisa(abs(amt)),
+                                kind = fpKind,
+                                walletId = walletId,
+                                toWalletId = toWId,
+                                description = "$title $note"
+                            )
+                        }
+
+                        val entity = TransactionEntity(
+                            title = title,
                             category = cat,
                             walletId = walletId,
                             walletName = PocketTaxonomy.walletNameForId(walletId),
@@ -2389,127 +2627,260 @@ class PocketRepository(
                             isAiGenerated = t.optBoolean("isAiGenerated", false),
                             isDeleted = isDeleted,
                             deletedAt = if (t.isNull("deletedAt")) null else t.optLong("deletedAt"),
-                            note = t.optString("note", "")
+                            note = note,
+                            fingerprint = fp
                         )
-                    )
-                    if (!hasExplicitWallets && !isDeleted) {
-                        d.adjustWalletBalance(walletId, amt)
-                        if (type == "transfer" && toWId.isNotBlank()) {
-                            d.adjustWalletBalance(toWId, abs(amt))
+                        val newTxId = d.insertTransaction(entity)
+                        if (oldTxId > 0L) txIdMap[oldTxId] = newTxId
+                        if (!isDeleted && type == "expense" && cat.equals("Transport", ignoreCase = true)) {
+                            restoredTransportTxs.add(newTxId to entity)
                         }
+                        if (!isDeleted && type == "transfer" && (walletId == "savings" || toWId == "savings")) {
+                            restoredVaultTransfers.add(entity)
+                        }
+                        if (!hasExplicitWallets && !isDeleted) {
+                            d.adjustWalletBalance(walletId, amt)
+                            if (type == "transfer" && toWId.isNotBlank()) {
+                                d.adjustWalletBalance(toWId, abs(amt))
+                            }
+                        }
+                        importedCount++
                     }
-                    importedCount++
                 }
-            }
 
-            val peopleIdMap = mutableMapOf<Long, Long>()
-            obj.optJSONArray("peopleLedger")?.let { pArr ->
-                for (i in 0 until pArr.length()) {
-                    val p = pArr.optJSONObject(i) ?: continue
-                    val oldId = p.optLong("id", -1L)
-                    val wId = PocketTaxonomy.resolveWalletId(p.optString("originWalletId", p.optString("originWalletName", "cash")))
-                    val ts = resolveRestoredTimestamp(
-                        timestampMillisRaw = if (p.has("timestampMillis")) p.optLong("timestampMillis", 0L) else null,
-                        isoDate = p.optString("isoDate", "")
-                    )
-                    val newId = d.insertPeopleEntry(
-                        PeopleEntryEntity(
-                            personName = p.optString("personName", "Contact"),
-                            entryType = p.optString("entryType", "lent"),
-                            principalAmount = abs(p.optDouble("principalAmount", 0.0)),
+                val peopleIdMap = mutableMapOf<Long, Long>()
+                val peopleByNewId = mutableMapOf<Long, PeopleEntryEntity>()
+                obj.optJSONArray("peopleLedger")?.let { pArr ->
+                    for (i in 0 until pArr.length()) {
+                        val p = pArr.optJSONObject(i) ?: continue
+                        val oldId = p.optLong("id", -1L)
+                        val wId = PocketTaxonomy.resolveWalletId(
+                            p.optString("originWalletId", p.optString("originWalletName", p.optString("wallet", "cash")))
+                        )
+                        val ts = resolveRestoredTimestamp(
+                            timestampMillisRaw = if (p.has("timestampMillis")) p.optLong("timestampMillis", 0L) else null,
+                            isoDate = p.optString("isoDate", "")
+                        )
+                        val personName = p.optString("personName", "Contact")
+                        val entryType = p.optString("entryType", "lent")
+                        val principal = abs(p.optDouble("principalAmount", 0.0))
+                        val adjustOrigin = p.optBoolean("adjustOriginWallet", true)
+                        val isDeleted = p.optBoolean("isDeleted", false)
+                        val note = p.optString("note", "")
+                        val fp = p.optString("fingerprint", "").ifBlank {
+                            ImportPipeline.computeFingerprint(
+                                dhakaDateIso = dhakaIsoFmt.format(Date(ts)),
+                                amountPaisa = PocketLedgerCalculator.toPaisa(principal),
+                                kind = if (entryType.equals("borrowed", ignoreCase = true)) ImportRowKind.BORROWED else ImportRowKind.LENT,
+                                walletId = wId,
+                                toWalletId = "",
+                                description = "$personName $note"
+                            )
+                        }
+                        val entity = PeopleEntryEntity(
+                            personName = personName,
+                            entryType = entryType,
+                            principalAmount = principal,
                             originWalletId = wId,
                             originWalletName = PocketTaxonomy.walletNameForId(wId),
-                            adjustOriginWallet = p.optBoolean("adjustOriginWallet", true),
-                            note = p.optString("note", ""),
-                            isDeleted = p.optBoolean("isDeleted", false),
+                            adjustOriginWallet = adjustOrigin,
+                            note = note,
+                            isDeleted = isDeleted,
                             deletedAt = if (p.isNull("deletedAt")) null else p.optLong("deletedAt"),
-                            timestampMillis = ts
+                            timestampMillis = ts,
+                            fingerprint = fp
                         )
-                    )
-                    if (oldId > 0) peopleIdMap[oldId] = newId
-                    importedCount++
+                        val newId = d.insertPeopleEntry(entity)
+                        if (oldId > 0L) peopleIdMap[oldId] = newId
+                        peopleByNewId[newId] = entity
+                        if (!hasExplicitWallets && !isDeleted && adjustOrigin) {
+                            val originDelta = if (entryType.equals("lent", ignoreCase = true)) -principal else principal
+                            d.adjustWalletBalance(wId, originDelta)
+                        }
+                        importedCount++
+                    }
                 }
-            }
 
-            obj.optJSONArray("peopleRepayments")?.let { rArr ->
-                for (i in 0 until rArr.length()) {
-                    val r = rArr.optJSONObject(i) ?: continue
-                    val mappedParentId = peopleIdMap[r.optLong("peopleEntryId", -1L)] ?: continue
-                    val wId = PocketTaxonomy.resolveWalletId(r.optString("walletId", r.optString("walletName", "cash")))
-                    val ts = resolveRestoredTimestamp(
-                        timestampMillisRaw = if (r.has("timestampMillis")) r.optLong("timestampMillis", 0L) else null,
-                        isoDate = r.optString("isoDate", "")
-                    )
-                    d.insertRepayment(
-                        PeopleRepaymentEntity(
-                            peopleEntryId = mappedParentId,
-                            amount = abs(r.optDouble("amount", 0.0)),
-                            walletId = wId,
-                            walletName = PocketTaxonomy.walletNameForId(wId),
-                            note = r.optString("note", ""),
-                            timestampMillis = ts
+                obj.optJSONArray("peopleRepayments")?.let { rArr ->
+                    for (i in 0 until rArr.length()) {
+                        val r = rArr.optJSONObject(i) ?: continue
+                        val mappedParentId = peopleIdMap[r.optLong("peopleEntryId", -1L)] ?: continue
+                        val wId = PocketTaxonomy.resolveWalletId(r.optString("walletId", r.optString("walletName", "cash")))
+                        val repAmt = abs(r.optDouble("amount", 0.0))
+                        val ts = resolveRestoredTimestamp(
+                            timestampMillisRaw = if (r.has("timestampMillis")) r.optLong("timestampMillis", 0L) else null,
+                            isoDate = r.optString("isoDate", "")
                         )
-                    )
+                        d.insertRepayment(
+                            PeopleRepaymentEntity(
+                                peopleEntryId = mappedParentId,
+                                amount = repAmt,
+                                walletId = wId,
+                                walletName = PocketTaxonomy.walletNameForId(wId),
+                                note = r.optString("note", ""),
+                                timestampMillis = ts
+                            )
+                        )
+                        val parent = peopleByNewId[mappedParentId]
+                        if (!hasExplicitWallets && parent != null && !parent.isDeleted) {
+                            val repDelta = if (parent.entryType.equals("lent", ignoreCase = true)) repAmt else -repAmt
+                            d.adjustWalletBalance(wId, repDelta)
+                        }
+                    }
                 }
-            }
 
-            obj.optJSONArray("commuteLogs")?.let { cArr ->
-                for (i in 0 until cArr.length()) {
-                    val c = cArr.optJSONObject(i) ?: continue
-                    val wId = PocketTaxonomy.resolveWalletId(c.optString("walletId", "cash"))
-                    val ts = resolveRestoredTimestamp(
-                        timestampMillisRaw = if (c.has("timestampMillis")) c.optLong("timestampMillis", 0L) else null,
-                        isoDate = c.optString("isoDate", ""),
-                        dayOfMonth = if (c.has("dayOfMonth")) c.optInt("dayOfMonth") else null,
-                        monthIndex = if (c.has("monthIndex")) c.optInt("monthIndex") else null,
-                        year = if (c.has("year")) c.optInt("year") else null
-                    )
-                    val cal = Calendar.getInstance().apply { timeInMillis = ts }
-                    d.insertCommuteLog(
-                        CommuteLogEntity(
-                            mode = c.optString("mode", "Rickshaw"),
-                            fare = abs(c.optDouble("fare", 0.0)),
-                            routeNote = c.optString("routeNote", ""),
-                            iconKey = c.optString("iconKey", "pedal_bike"),
-                            walletId = wId,
-                            walletName = PocketTaxonomy.walletNameForId(wId),
-                            dayOfMonth = cal.get(Calendar.DAY_OF_MONTH),
-                            monthIndex = cal.get(Calendar.MONTH),
-                            year = cal.get(Calendar.YEAR),
-                            timeLabel = c.optString("timeLabel", "").ifBlank {
-                                SimpleDateFormat("dd MMM, hh:mm a", Locale.US).format(Date(ts))
-                            },
-                            isDeleted = c.optBoolean("isDeleted", false),
-                            deletedAt = if (c.isNull("deletedAt")) null else c.optLong("deletedAt"),
-                            timestampMillis = ts
+                val linkedTxIdsUsed = mutableSetOf<Long>()
+                obj.optJSONArray("commuteLogs")?.let { cArr ->
+                    for (i in 0 until cArr.length()) {
+                        val c = cArr.optJSONObject(i) ?: continue
+                        val wId = PocketTaxonomy.resolveWalletId(
+                            c.optString("walletId", c.optString("walletName", c.optString("wallet", "cash")))
                         )
-                    )
-                    importedCount++
+                        val ts = resolveRestoredTimestamp(
+                            timestampMillisRaw = if (c.has("timestampMillis")) c.optLong("timestampMillis", 0L) else null,
+                            isoDate = c.optString("isoDate", ""),
+                            dayOfMonth = if (c.has("dayOfMonth")) c.optInt("dayOfMonth") else null,
+                            monthIndex = if (c.has("monthIndex")) c.optInt("monthIndex") else null,
+                            year = if (c.has("year")) c.optInt("year") else null
+                        )
+                        val cal = Calendar.getInstance(ImportPipeline.DHAKA_TZ).apply { timeInMillis = ts }
+                        val mode = c.optString("mode", "Rickshaw")
+                        val fare = abs(c.optDouble("fare", 0.0))
+                        val routeNote = c.optString("routeNote", "")
+                        val isDeleted = c.optBoolean("isDeleted", false)
+                        val oldLinkedId = c.optLong("linkedTransactionId", 0L)
+                        var mappedLinkedId = if (oldLinkedId > 0L) txIdMap[oldLinkedId] ?: 0L else 0L
+                        if (mappedLinkedId == 0L && !isDeleted) {
+                            val match = restoredTransportTxs.firstOrNull { (id, tx) ->
+                                id !in linkedTxIdsUsed &&
+                                    tx.walletId == wId &&
+                                    abs(abs(tx.amount) - fare) < 0.01 &&
+                                    tx.timestampMillis == ts
+                            }
+                            if (match != null) mappedLinkedId = match.first
+                        }
+                        if (mappedLinkedId > 0L) linkedTxIdsUsed.add(mappedLinkedId)
+
+                        val fp = c.optString("fingerprint", "").ifBlank {
+                            ImportPipeline.computeFingerprint(
+                                dhakaDateIso = dhakaIsoFmt.format(Date(ts)),
+                                amountPaisa = PocketLedgerCalculator.toPaisa(fare),
+                                kind = ImportRowKind.TRANSPORT,
+                                walletId = wId,
+                                toWalletId = "",
+                                description = "$mode • $routeNote"
+                            )
+                        }
+                        d.insertCommuteLog(
+                            CommuteLogEntity(
+                                mode = mode,
+                                fare = fare,
+                                routeNote = routeNote,
+                                iconKey = c.optString("iconKey", PocketTaxonomy.iconKeyForTransportMode(mode)),
+                                walletId = wId,
+                                walletName = PocketTaxonomy.walletNameForId(wId),
+                                dayOfMonth = cal.get(Calendar.DAY_OF_MONTH),
+                                monthIndex = cal.get(Calendar.MONTH),
+                                year = cal.get(Calendar.YEAR),
+                                timeLabel = c.optString("timeLabel", "").ifBlank { dhakaCommuteTimeFmt.format(Date(ts)) },
+                                linkedTransactionId = mappedLinkedId,
+                                isDeleted = isDeleted,
+                                deletedAt = if (c.isNull("deletedAt")) null else c.optLong("deletedAt"),
+                                timestampMillis = ts,
+                                fingerprint = fp
+                            )
+                        )
+                        importedCount++
+                    }
                 }
-            }
 
-            obj.optJSONArray("vaultActivities")?.let { vArr ->
-                for (i in 0 until vArr.length()) {
-                    val v = vArr.optJSONObject(i) ?: continue
-                    val wId = PocketTaxonomy.resolveWalletId(v.optString("walletId", "cash"))
-                    val ts = resolveRestoredTimestamp(
-                        timestampMillisRaw = if (v.has("timestampMillis")) v.optLong("timestampMillis", 0L) else null,
-                        isoDate = v.optString("isoDate", "")
-                    )
-                    d.insertVaultActivity(
-                        VaultActivityEntity(
-                            title = v.optString("title", "Vault Entry"),
-                            subtitle = v.optString("subtitle", ""),
-                            amount = v.optDouble("amount", 0.0),
-                            walletId = wId,
-                            walletName = PocketTaxonomy.walletNameForId(wId),
-                            iconKey = v.optString("iconKey", "savings"),
-                            isDeleted = v.optBoolean("isDeleted", false),
-                            deletedAt = if (v.isNull("deletedAt")) null else v.optLong("deletedAt"),
-                            timestampMillis = ts
+                // Guarantee every restored active Transport transaction has a Commute Hub row
+                restoredTransportTxs.forEach { (txId, tx) ->
+                    if (txId !in linkedTxIdsUsed) {
+                        val mode = PocketTaxonomy.inferTransportMode("${tx.title} ${tx.note}")
+                        d.insertCommuteLog(
+                            CommuteLogEntity(
+                                mode = mode,
+                                fare = abs(tx.amount),
+                                routeNote = tx.title,
+                                iconKey = PocketTaxonomy.iconKeyForTransportMode(mode),
+                                walletId = tx.walletId,
+                                walletName = tx.walletName,
+                                dayOfMonth = tx.dayOfMonth,
+                                monthIndex = tx.monthIndex,
+                                year = tx.year,
+                                timeLabel = dhakaCommuteTimeFmt.format(Date(tx.timestampMillis)),
+                                linkedTransactionId = txId,
+                                timestampMillis = tx.timestampMillis,
+                                fingerprint = tx.fingerprint
+                            )
                         )
-                    )
-                    importedCount++
+                    }
+                }
+
+                var activeVaultCount = 0
+                obj.optJSONArray("vaultActivities")?.let { vArr ->
+                    for (i in 0 until vArr.length()) {
+                        val v = vArr.optJSONObject(i) ?: continue
+                        val wId = PocketTaxonomy.resolveWalletId(
+                            v.optString("walletId", v.optString("walletName", v.optString("wallet", "cash")))
+                        )
+                        val ts = resolveRestoredTimestamp(
+                            timestampMillisRaw = if (v.has("timestampMillis")) v.optLong("timestampMillis", 0L) else null,
+                            isoDate = v.optString("isoDate", "")
+                        )
+                        val amt = v.optDouble("amount", 0.0)
+                        val title = v.optString("title", "Vault Entry")
+                        val subtitle = v.optString("subtitle", "")
+                        val isDeleted = v.optBoolean("isDeleted", false)
+                        val fp = v.optString("fingerprint", "").ifBlank {
+                            ImportPipeline.computeFingerprint(
+                                dhakaDateIso = dhakaIsoFmt.format(Date(ts)),
+                                amountPaisa = PocketLedgerCalculator.toPaisa(abs(amt)),
+                                kind = if (amt >= 0.0) ImportRowKind.VAULT_DEPOSIT else ImportRowKind.VAULT_WITHDRAW,
+                                walletId = if (amt >= 0.0) wId else "savings",
+                                toWalletId = if (amt >= 0.0) "savings" else wId,
+                                description = "$title $subtitle"
+                            )
+                        }
+                        d.insertVaultActivity(
+                            VaultActivityEntity(
+                                title = title,
+                                subtitle = subtitle,
+                                amount = amt,
+                                walletId = wId,
+                                walletName = PocketTaxonomy.walletNameForId(wId),
+                                iconKey = v.optString("iconKey", "savings"),
+                                isDeleted = isDeleted,
+                                deletedAt = if (v.isNull("deletedAt")) null else v.optLong("deletedAt"),
+                                timestampMillis = ts,
+                                fingerprint = fp
+                            )
+                        )
+                        if (!isDeleted) activeVaultCount++
+                        importedCount++
+                    }
+                }
+
+                // Synthesize vault activities from Vault transfers if older snapshot omitted vaultActivities
+                if (activeVaultCount == 0 && restoredVaultTransfers.isNotEmpty()) {
+                    restoredVaultTransfers.forEach { tx ->
+                        val isDeposit = tx.toWalletId == "savings"
+                        val counterpartyId = if (isDeposit) tx.walletId else tx.toWalletId
+                        val counterpartyName = PocketTaxonomy.walletNameForId(counterpartyId)
+                        d.insertVaultActivity(
+                            VaultActivityEntity(
+                                title = if (isDeposit) "Deposit from $counterpartyName" else "Withdraw to $counterpartyName",
+                                subtitle = "${tx.dateGroupLabel} • ${tx.title}",
+                                amount = if (isDeposit) abs(tx.amount) else -abs(tx.amount),
+                                walletId = counterpartyId,
+                                walletName = counterpartyName,
+                                iconKey = if (isDeposit) "savings" else "swap_horiz",
+                                timestampMillis = tx.timestampMillis,
+                                fingerprint = tx.fingerprint
+                            )
+                        )
+                    }
                 }
             }
         } else {

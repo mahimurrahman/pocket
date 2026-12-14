@@ -46,9 +46,9 @@ jobs:
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
 
-      - name: Build Debug APK
+      - name: Run Unit Tests & Build Debug APK
         run: |
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk POCKET-debug.apk
           ls -lh POCKET-debug.apk
 
@@ -65,9 +65,13 @@ jobs:
         run: |
           if gh release view latest-debug >/dev/null 2>&1; then
             gh release upload latest-debug POCKET-debug.apk --clobber
+            gh release edit latest-debug \
+              --target "${{ github.sha }}" \
+              --title "POCKET Debug APK (Latest)" \
+              --notes "Automated debug APK build from commit ${{ github.sha }} (unit tests passed)."
           else
             gh release create latest-debug POCKET-debug.apk \
               --target "${{ github.sha }}" \
               --title "POCKET Debug APK (Latest)" \
-              --notes "Automated debug APK build from commit ${{ github.sha }}."
+              --notes "Automated debug APK build from commit ${{ github.sha }} (unit tests passed)."
           fi

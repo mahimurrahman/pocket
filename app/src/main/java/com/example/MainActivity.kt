@@ -323,7 +323,7 @@ fun PocketAppRoot(
                             onOpenVoiceCopilot = { navController.navigate(Routes.AI_COPILOT) },
                             onEditTransaction = ::openTransactionEditor,
                             onConfirmSoftDeleteTransaction = viewModel::softDeleteTransaction,
-                            onExportCsv = { viewModel.prepareExportBackup(isJson = false) },
+                            onExportCsv = { viewModel.prepareExportBackup(isJson = false, scope = BackupScope.FULL_BACKUP) },
                             onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                             onOpenQuickSettings = { viewModel.setQuickSettingsVisible(true) }
                         )
@@ -391,7 +391,7 @@ fun PocketAppRoot(
                             onSelectPeriod = viewModel::setAnalyticsPeriod,
                             onOpenEarningTarget = { viewModel.setEarningTargetDialogVisible(true) },
                             onOpenAiCopilot = { navController.navigate(Routes.AI_COPILOT) },
-                            onExportCsv = { viewModel.prepareExportBackup(isJson = false) },
+                            onExportCsv = { viewModel.prepareExportBackup(isJson = false, scope = BackupScope.FULL_BACKUP) },
                             onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                             onOpenQuickSettings = { viewModel.setQuickSettingsVisible(true) }
                         )
@@ -501,15 +501,15 @@ fun PocketAppRoot(
                 onDismiss = { viewModel.setQuickSettingsVisible(false) },
                 onExportJson = {
                     viewModel.setQuickSettingsVisible(false)
-                    viewModel.prepareExportBackup(isJson = true)
+                    viewModel.prepareExportBackup(isJson = true, scope = BackupScope.FULL_BACKUP)
                 },
                 onExportCsv = {
                     viewModel.setQuickSettingsVisible(false)
-                    viewModel.prepareExportBackup(isJson = false)
+                    viewModel.prepareExportBackup(isJson = false, scope = BackupScope.FULL_BACKUP)
                 },
                 onShareCsv = {
                     viewModel.setQuickSettingsVisible(false)
-                    viewModel.prepareShareBackup(isJson = false)
+                    viewModel.prepareShareBackup(isJson = false, scope = BackupScope.FULL_BACKUP)
                 },
                 onOpenFullSettings = {
                     viewModel.setQuickSettingsVisible(false)

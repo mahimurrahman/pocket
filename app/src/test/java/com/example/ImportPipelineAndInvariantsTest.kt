@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.BackupScope
 import com.example.data.BdtFormatter
 import com.example.data.ImportCommitOutcome
 import com.example.data.ImportParseOutcome
@@ -29,6 +30,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.Calendar
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -351,5 +358,168 @@ class ImportPipelineAndInvariantsTest {
         assertFalse(brokenReport.passed)
         assertTrue(brokenReport.checks.any { it.name.contains("Wallet") && !it.passed })
         assertTrue(brokenReport.checks.any { it.name.contains("Transport") && !it.passed })
+    }
+
+    private fun dhakaTimestamp(year: Int, monthOneBased: Int, day: Int, hour: Int, minute: Int): Long {
+        return Calendar.getInstance(ImportPipeline.DHAKA_TZ).apply {
+            clear()
+            timeZone = ImportPipeline.DHAKA_TZ
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, monthOneBased - 1)
+            set(Calendar.DAY_OF_MONTH, day)
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+
+    @Test
+    fun `full separated ZIP snapshot restores all 6 wallets transport people vault dates and invariants after wipe`() = runBlocking {
+        val ts1 = dhakaTimestamp(2026, 12, 8, 10, 30)
+        val ts2 = dhakaTimestamp(2026, 12, 9, 14, 15)
+        val ts3 = dhakaTimestamp(2026, 12, 10, 9, 45)
+        val ts4 = dhakaTimestamp(2026, 12, 11, 18, 0)
+
+        repository.addTransaction("Monthly Salary", "Salary", "bank", 60_000.0, "income", ts1)
+        repository.addTransaction("Grocery Bazar", "Bazar", "bkash", 2_500.0, "expense", ts1)
+        repository.addCrossWalletTransfer("bank", "bkash", 10_000.0, "Bank to bKash", timestampMillis = ts2)
+        repository.addCrossWalletTransfer("bkash", "nagad", 3_000.0, "bKash to Nagad", timestampMillis = ts2)
+        repository.addCrossWalletTransfer("bank", "others", 4_000.0, "Bank to Card", timestampMillis = ts2)
+        repository.logCommute("Metro", 60.0, "Uttara to Farmgate", "train", "nagad", ts3)
+        repository.logCommute("Rickshaw", 40.0, "Home to Station", "pedal_bike", "cash", ts3)
+        repository.addCrossWalletTransfer("bank", "savings", 15_000.0, "Vault Deposit", timestampMillis = ts4)
+        val lentId = repository.addPeopleEntry("Tanvir Ahmed", "lent", 5_000.0, "bkash", true, "Dinner split", ts4)
+        val lentEntry = repository.activePeopleWithHistory.first().first { it.entry.id == lentId }.entry
+        repository.recordPeopleRepayment(lentEntry, 2_000.0, "cash", "Partial return")
+
+        assertTrue(repository.runReconcileCheck().passed)
+
+        val zipBytes = repository.exportSeparatedZipBytes()
+        repository.resetAllDataToZero()
+        assertTrue(repository.wallets.first().all { it.balance == 0.0 })
+
+        val outcome = repository.prepareImportPreview(zipBytes, "pocket_separated_backup.zip")
+        assertTrue(outcome is ImportParseOutcome.Success)
+        val preview = (outcome as ImportParseOutcome.Success).preview
+        assertTrue(preview.isFullSnapshotBackup)
+        assertNotNull(preview.fullSnapshotRawJson)
+
+        val restoredCount = repository.importBackup(preview.fullSnapshotRawJson!!, isJson = true)
+        assertTrue(restoredCount > 0)
+
+        val wallets = repository.wallets.first().associateBy { it.id }
+        assertEquals(1_960.0, wallets["cash"]!!.balance, 0.01)
+        assertEquals(-500.0, wallets["bkash"]!!.balance, 0.01)
+        assertEquals(2_940.0, wallets["nagad"]!!.balance, 0.01)
+        assertEquals(31_000.0, wallets["bank"]!!.balance, 0.01)
+        assertEquals(15_000.0, wallets["savings"]!!.balance, 0.01)
+        assertEquals(4_000.0, wallets["others"]!!.balance, 0.01)
+
+        val commutes = repository.activeCommuteLogs.first()
+        assertEquals(2, commutes.size)
+        val metro = commutes.first { it.mode == "Metro" }
+        assertEquals("nagad", metro.walletId)
+        assertEquals(60.0, metro.fare, 0.01)
+        assertEquals(10, metro.dayOfMonth)
+        assertTrue(metro.linkedTransactionId > 0L)
+
+        val people = repository.activePeopleWithHistory.first()
+        assertEquals(1, people.size)
+        assertEquals("bkash", people.single().entry.originWalletId)
+        assertEquals(3_000.0, people.single().remainingAmount, 0.01)
+        assertTrue(people.single().isPartial)
+
+        val vaultActs = repository.activeVaultActivities.first()
+        assertEquals(1, vaultActs.size)
+        assertEquals(15_000.0, vaultActs.single().amount, 0.01)
+        assertEquals("bank", vaultActs.single().walletId)
+
+        val report = repository.runReconcileCheck()
+        assertTrue(report.summary, report.passed)
+    }
+
+    @Test
+    fun `separated multi-file ZIP merge and scoped JSON CSV backups preserve non-cash wallets transport people and vault`() = runBlocking {
+        val ts1 = dhakaTimestamp(2026, 12, 8, 11, 0)
+        val ts2 = dhakaTimestamp(2026, 12, 9, 16, 30)
+        val ts3 = dhakaTimestamp(2026, 12, 10, 9, 15)
+
+        repository.addTransaction("Freelance Client", "Freelance", "bank", 40_000.0, "income", ts1)
+        repository.addTransaction("Tea & Snacks", "Food", "bkash", 350.0, "expense", ts1)
+        repository.addCrossWalletTransfer("bank", "nagad", 5_000.0, "Top up Nagad", timestampMillis = ts2)
+        repository.logCommute("Bus", 50.0, "Mirpur Express", "directions_bus", "nagad", ts3)
+        repository.addCrossWalletTransfer("bank", "savings", 8_000.0, "Emergency Vault", timestampMillis = ts3)
+        val pId = repository.addPeopleEntry("Nadia Islam", "lent", 2_000.0, "bkash", true, "Book share", ts2)
+        val pEntry = repository.activePeopleWithHistory.first().first { it.entry.id == pId }.entry
+        repository.recordPeopleRepayment(pEntry, 500.0, "bkash", "First part")
+
+        // Export individual scoped artifacts before wipe
+        val bkashJson = repository.exportWalletJson("bkash").toByteArray(Charsets.UTF_8)
+        val peopleCsv = repository.exportScopedBackup(BackupScope.PEOPLE, isJson = false).second
+        val vaultCsv = repository.exportScopedBackup(BackupScope.VAULT, isJson = false).second
+        val fullZipBytes = repository.exportSeparatedZipBytes()
+
+        // Build a separated ZIP WITHOUT _restore/full_snapshot_v4.json to test multi-file ZIP merge
+        val baos = ByteArrayOutputStream()
+        ZipInputStream(ByteArrayInputStream(fullZipBytes)).use { zis ->
+            ZipOutputStream(baos).use { zos ->
+                var entry = zis.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory && !entry.name.endsWith("full_snapshot_v4.json")) {
+                        zos.putNextEntry(ZipEntry(entry.name))
+                        zos.write(zis.readBytes())
+                        zos.closeEntry()
+                    }
+                    zis.closeEntry()
+                    entry = zis.nextEntry
+                }
+            }
+        }
+        val separatedOnlyZip = baos.toByteArray()
+
+        // 1. Scoped bKash JSON is NOT misclassified as a full snapshot and preserves bkash wallet
+        val bkashPreview = (repository.prepareImportPreview(bkashJson, "bkash_ledger.json") as ImportParseOutcome.Success).preview
+        assertFalse(bkashPreview.isFullSnapshotBackup)
+        assertTrue(bkashPreview.rows.all { it.walletId == "bkash" })
+
+        // 2. Wipe and restore via separated multi-file ZIP merge (commitImportPreview)
+        repository.resetAllDataToZero()
+        val zipPreview = (repository.prepareImportPreview(separatedOnlyZip, "separated.zip") as ImportParseOutcome.Success).preview
+        assertFalse(zipPreview.isFullSnapshotBackup)
+        val zipCommit = repository.commitImportPreview(zipPreview)
+        assertTrue(zipCommit is ImportCommitOutcome.Success)
+        assertTrue((zipCommit as ImportCommitOutcome.Success).reconcileReport.passed)
+
+        val walletsAfterZip = repository.wallets.first().associateBy { it.id }
+        assertEquals(-1_850.0, walletsAfterZip["bkash"]!!.balance, 0.01)
+        assertEquals(4_950.0, walletsAfterZip["nagad"]!!.balance, 0.01)
+        assertEquals(27_000.0, walletsAfterZip["bank"]!!.balance, 0.01)
+        assertEquals(8_000.0, walletsAfterZip["savings"]!!.balance, 0.01)
+        assertEquals(1, repository.activeCommuteLogs.first().size)
+        assertEquals("nagad", repository.activeCommuteLogs.first().single().walletId)
+        assertEquals(1_500.0, repository.activePeopleWithHistory.first().single().remainingAmount, 0.01)
+
+        // 3. Wipe and import standalone People CSV + Vault CSV -> preserves origin wallets, repayments, and Savings Vault
+        repository.resetAllDataToZero()
+        val peoplePreview = (repository.prepareImportPreview(peopleCsv, "people.csv") as ImportParseOutcome.Success).preview
+        assertEquals(1, peoplePreview.summary.readyCount)
+        assertEquals("bkash", peoplePreview.rows.single().walletId)
+        assertTrue(repository.commitImportPreview(peoplePreview) is ImportCommitOutcome.Success)
+        val restoredPerson = repository.activePeopleWithHistory.first().single()
+        assertEquals("bkash", restoredPerson.entry.originWalletId)
+        assertEquals(500.0, restoredPerson.repaidTotal, 0.01)
+        assertEquals(1_500.0, restoredPerson.remainingAmount, 0.01)
+
+        val vaultPreview = (repository.prepareImportPreview(vaultCsv, "vault.csv") as ImportParseOutcome.Success).preview
+        assertEquals(1, vaultPreview.summary.readyCount)
+        assertEquals(ImportRowKind.VAULT_DEPOSIT, vaultPreview.rows.single().kind)
+        assertEquals("bank", vaultPreview.rows.single().walletId)
+        assertTrue(repository.commitImportPreview(vaultPreview) is ImportCommitOutcome.Success)
+        val walletsAfterVault = repository.wallets.first().associateBy { it.id }
+        assertEquals(8_000.0, walletsAfterVault["savings"]!!.balance, 0.01)
+        assertEquals(-8_000.0, walletsAfterVault["bank"]!!.balance, 0.01)
+        assertEquals(0.0, walletsAfterVault["cash"]!!.balance, 0.01)
+        assertTrue(repository.runReconcileCheck().passed)
     }
 }

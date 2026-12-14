@@ -27,6 +27,13 @@ enum class ImportRowKind(val label: String) {
     NEEDS_REVIEW("Needs Review")
 }
 
+data class ImportRepaymentSeed(
+    val amountPaisa: Long,
+    val walletId: String,
+    val note: String = "",
+    val timestampMillis: Long = 0L
+)
+
 data class ImportPreviewRow(
     val rowId: String,
     val sourceRowNumber: Int,
@@ -47,7 +54,8 @@ data class ImportPreviewRow(
     val needsReviewReason: String = "",
     val warning: String = "",
     val adjustOriginWallet: Boolean = false,
-    val isPairedTransfer: Boolean = false
+    val isPairedTransfer: Boolean = false,
+    val repayments: List<ImportRepaymentSeed> = emptyList()
 ) {
     val amountBdt: Double get() = amountPaisa / 100.0
     val isNeedsReview: Boolean get() = kind == ImportRowKind.NEEDS_REVIEW
@@ -188,7 +196,8 @@ object ImportPipeline {
         val adjustOriginWallet: Boolean = false,
         val dayOfMonth: Int? = null,
         val monthIndex: Int? = null,
-        val year: Int? = null
+        val year: Int? = null,
+        val repayments: List<ImportRepaymentSeed> = emptyList()
     )
 
     // ─── D2 Helpers ──────────────────────────────────────────────────────────
@@ -472,6 +481,19 @@ object ImportPipeline {
         }
     }
 
+    private fun inferWalletFromFileName(fileName: String): String {
+        val lower = fileName.lowercase(Locale.US)
+        return when {
+            "bkash" in lower -> "bkash"
+            "nagad" in lower -> "nagad"
+            "bank" in lower -> "bank"
+            "savings" in lower && "vault" !in lower -> "savings"
+            "others" in lower -> "others"
+            "cash" in lower -> "cash"
+            else -> ""
+        }
+    }
+
     private fun parseZipArchive(
         bytes: ByteArray,
         fileName: String,
@@ -505,25 +527,89 @@ object ImportPipeline {
 
         val rawRows = mutableListOf<RawImportRow>()
         val warnings = mutableListOf<String>()
-        entries.entries
-            .sortedBy { it.key }
-            .forEach { (name, content) ->
-                if (name.endsWith(".json")) {
-                    val outcome = parseJsonToRawRows(content)
-                    if (outcome is EitherRaw.Err) {
-                        return ImportParseOutcome.Failure(outcome.field, outcome.rowIndex, "$name: ${outcome.message}")
+        val jsonStems = entries.keys
+            .filter { it.endsWith(".json") && !it.endsWith("manifest.json") }
+            .map { it.removeSuffix(".json") }
+            .toSet()
+        val hasSavingsWalletFile = entries.keys.any { it.startsWith("wallets/savings_ledger") }
+        val hasWalletFiles = entries.keys.any { it.startsWith("wallets/") }
+
+        fun isEmptyFileNotice(err: EitherRaw.Err): Boolean =
+            err.field == "rows" && (err.message.contains("No importable rows") || err.message.contains("all data rows were empty"))
+
+        fun mergeOrAppendRows(sourceName: String, parsedRows: List<RawImportRow>) {
+            if (hasWalletFiles && sourceName.startsWith("transport/")) {
+                parsedRows.forEach { tRow ->
+                    val tPaisa = parseAmountToPaisa(tRow.amountRaw)?.absPaisa ?: 0L
+                    val tWallet = PocketTaxonomy.resolveWalletId(tRow.walletRaw)
+                    val matchIdx = rawRows.indexOfFirst { existing ->
+                        val eCat = existing.categoryRaw.trim().lowercase(Locale.US)
+                        val ePaisa = parseAmountToPaisa(existing.amountRaw)?.absPaisa ?: -1L
+                        val eWallet = PocketTaxonomy.resolveWalletId(existing.walletRaw)
+                        val sameDate = (tRow.timestampRaw != null && existing.timestampRaw == tRow.timestampRaw) ||
+                            (tRow.isoDateRaw.isNotBlank() && existing.isoDateRaw == tRow.isoDateRaw)
+                        eCat == "transport" && ePaisa == tPaisa && eWallet == tWallet && sameDate
                     }
-                    rawRows += (outcome as EitherRaw.Ok).rows
-                    warnings += outcome.warnings
-                } else if (name.endsWith(".csv")) {
-                    val outcome = parseCsvToRawRows(content)
-                    if (outcome is EitherRaw.Err) {
-                        return ImportParseOutcome.Failure(outcome.field, outcome.rowIndex, "$name: ${outcome.message}")
+                    if (matchIdx >= 0) {
+                        val ex = rawRows[matchIdx]
+                        rawRows[matchIdx] = ex.copy(
+                            transportModeRaw = ex.transportModeRaw.ifBlank { tRow.transportModeRaw },
+                            note = ex.note.ifBlank { tRow.note }
+                        )
+                    } else {
+                        rawRows.add(tRow)
                     }
-                    rawRows += (outcome as EitherRaw.Ok).rows
-                    warnings += outcome.warnings
+                }
+            } else {
+                rawRows += parsedRows
+            }
+        }
+
+        // Order wallets & people before transport & vault so cross-file transport/vault deduplication works cleanly
+        val orderedEntries = entries.entries.sortedWith(
+            compareBy<Map.Entry<String, String>> { (k, _) ->
+                when {
+                    k.startsWith("wallets/") -> 0
+                    k.startsWith("people/") -> 1
+                    k.startsWith("transport/") -> 2
+                    k.startsWith("vault/") -> 3
+                    else -> 4
+                }
+            }.thenBy { it.key }
+        )
+
+        orderedEntries.forEach { (name, content) ->
+            if (name == "manifest.json" || name.endsWith("/manifest.json")) return@forEach
+            if (hasSavingsWalletFile && name.startsWith("vault/")) return@forEach
+            if (name.endsWith(".json")) {
+                when (val outcome = parseJsonToRawRows(content)) {
+                    is EitherRaw.Err -> {
+                        if (!isEmptyFileNotice(outcome)) {
+                            return ImportParseOutcome.Failure(outcome.field, outcome.rowIndex, "$name: ${outcome.message}")
+                        }
+                    }
+                    is EitherRaw.Ok -> {
+                        mergeOrAppendRows(name, outcome.rows)
+                        warnings += outcome.warnings
+                    }
+                }
+            } else if (name.endsWith(".csv")) {
+                // When both <stem>.json and <stem>.csv exist in a separated ZIP, parse JSON only to avoid duplicating records
+                val stem = name.removeSuffix(".csv")
+                if (stem in jsonStems) return@forEach
+                when (val outcome = parseCsvToRawRows(content, name)) {
+                    is EitherRaw.Err -> {
+                        if (!isEmptyFileNotice(outcome)) {
+                            return ImportParseOutcome.Failure(outcome.field, outcome.rowIndex, "$name: ${outcome.message}")
+                        }
+                    }
+                    is EitherRaw.Ok -> {
+                        mergeOrAppendRows(name, outcome.rows)
+                        warnings += outcome.warnings
+                    }
                 }
             }
+        }
 
         if (rawRows.isEmpty()) {
             return ImportParseOutcome.Failure(
@@ -577,7 +663,7 @@ object ImportPipeline {
         fileName: String = "import.csv",
         existingFingerprints: Set<String> = emptySet()
     ): ImportParseOutcome {
-        return when (val parsed = parseCsvToRawRows(rawText)) {
+        return when (val parsed = parseCsvToRawRows(rawText, fileName)) {
             is EitherRaw.Err -> ImportParseOutcome.Failure(parsed.field, parsed.rowIndex, parsed.message)
             is EitherRaw.Ok -> ImportParseOutcome.Success(
                 buildPreview(
@@ -626,16 +712,18 @@ object ImportPipeline {
             }
 
             val obj = JSONObject(text)
+            val fileScope = obj.optString("scope", "").trim().lowercase(Locale.US)
+            val fileWalletFallback = optAnyString(obj, "walletId", "walletName", "wallet") ?: ""
             val knownKeys = listOf("transactions", "rows", "entries", "records", "data", "commuteLogs", "peopleLedger", "vaultActivities")
             if (knownKeys.none { obj.has(it) }) {
                 val keysPreview = obj.keys().asSequence().take(5).joinToString(", ")
                 return EitherRaw.Err(
                     field = "root",
-                    message = "Unrecognized JSON schema (keys found: ${keysPreview.ifBlank { "none" }}). Expected 'transactions', 'rows', 'commuteLogs', or 'peopleLedger'."
+                    message = "Unrecognized JSON schema (keys found: ${keysPreview.ifBlank { "none" }}). Expected 'transactions', 'rows', 'commuteLogs', 'peopleLedger', or 'vaultActivities'."
                 )
             }
 
-            isFullSnapshot = obj.has("schemaVersion") && (obj.has("wallets") || obj.has("transactions"))
+            isFullSnapshot = fileScope.isBlank() && obj.has("schemaVersion") && obj.has("wallets")
 
             val txArray = obj.optJSONArray("transactions")
                 ?: obj.optJSONArray("rows")
@@ -643,15 +731,35 @@ object ImportPipeline {
                 ?: obj.optJSONArray("records")
                 ?: obj.optJSONArray("data")
 
-            val transportTxKeys = mutableSetOf<String>()
+            val txIndicesById = mutableMapOf<Long, Int>()
+            val transportRowByKey = mutableMapOf<String, Int>()
+            val vaultTxKeys = mutableSetOf<String>()
+
             if (txArray != null) {
                 for (i in 0 until txArray.length()) {
                     val item = txArray.optJSONObject(i)
                         ?: return EitherRaw.Err("transactions[$i]", rowIndex = i + 1, message = "Item ${i + 1} in array is not a JSON object.")
-                    val raw = jsonObjectToRawTransaction(item, rowCounter++)
+                    if (item.optBoolean("isDeleted", false)) continue
+
+                    val raw = jsonObjectToRawTransaction(item, rowCounter++, fileWalletFallback)
+                    val idx = rows.size
                     rows.add(raw)
-                    if (raw.categoryRaw.equals("Transport", ignoreCase = true) && raw.typeRaw.lowercase(Locale.US) == "expense") {
-                        transportTxKeys.add("${raw.timestampRaw ?: raw.isoDateRaw}|${raw.amountRaw}")
+                    raw.sourceId.toLongOrNull()?.let { idVal ->
+                        if (idVal > 0L) txIndicesById[idVal] = idx
+                    }
+
+                    val absPaisa = parseAmountToPaisa(raw.amountRaw)?.absPaisa ?: 0L
+                    val lowerCat = raw.categoryRaw.trim().lowercase(Locale.US)
+                    val lowerType = raw.typeRaw.trim().lowercase(Locale.US)
+                    if (lowerCat == "transport" && lowerType == "expense") {
+                        raw.timestampRaw?.let { ts -> transportRowByKey["$ts|$absPaisa"] = idx }
+                        if (raw.isoDateRaw.isNotBlank()) transportRowByKey["${raw.isoDateRaw}|$absPaisa"] = idx
+                    }
+                    if (lowerCat == "vault" || lowerType in vaultDepositKeywords || lowerType in vaultWithdrawKeywords ||
+                        raw.walletRaw.equals("savings", ignoreCase = true) || raw.toWalletRaw.equals("savings", ignoreCase = true)
+                    ) {
+                        raw.timestampRaw?.let { ts -> vaultTxKeys.add("$ts|$absPaisa") }
+                        if (raw.isoDateRaw.isNotBlank()) vaultTxKeys.add("${raw.isoDateRaw}|$absPaisa")
                     }
                 }
             }
@@ -659,19 +767,31 @@ object ImportPipeline {
             obj.optJSONArray("commuteLogs")?.let { cArr ->
                 for (i in 0 until cArr.length()) {
                     val c = cArr.optJSONObject(i) ?: continue
-                    val linkedId = c.optLong("linkedTransactionId", 0L)
-                    if (isFullSnapshot && linkedId > 0L) {
-                        // Already represented in transactions[] for this full snapshot
-                        continue
-                    }
-                    val fareRaw = optAnyString(c, "fare", "fare_bdt", "amount", "amount_bdt") ?: "0"
-                    val tsRaw = if (c.has("timestampMillis")) c.optLong("timestampMillis", 0L).takeIf { it > 0L } else null
-                    val isoRaw = optAnyString(c, "isoDate", "iso_date") ?: ""
-                    val key = "${tsRaw ?: isoRaw}|$fareRaw"
-                    if (isFullSnapshot && key in transportTxKeys) continue
+                    if (c.optBoolean("isDeleted", false)) continue
 
+                    val linkedId = c.optLong("linkedTransactionId", 0L)
+                    val fareRaw = optAnyString(c, "fare", "fare_bdt", "amount", "amount_bdt") ?: "0"
+                    val absPaisa = parseAmountToPaisa(fareRaw)?.absPaisa ?: 0L
+                    val tsRaw = if (c.has("timestampMillis") && !c.isNull("timestampMillis")) {
+                        c.optLong("timestampMillis", 0L).takeIf { it > 0L }
+                    } else null
+                    val isoRaw = optAnyString(c, "isoDate", "iso_date") ?: ""
                     val mode = optAnyString(c, "mode", "transport_mode", "vehicle") ?: "Rickshaw"
                     val note = optAnyString(c, "routeNote", "route_note", "note") ?: "$mode commute"
+
+                    val matchedIdx = txIndicesById[linkedId]
+                        ?: tsRaw?.let { transportRowByKey["$it|$absPaisa"] }
+                        ?: isoRaw.takeIf { it.isNotBlank() }?.let { transportRowByKey["$it|$absPaisa"] }
+
+                    if (matchedIdx != null && matchedIdx in rows.indices) {
+                        val existing = rows[matchedIdx]
+                        rows[matchedIdx] = existing.copy(
+                            transportModeRaw = existing.transportModeRaw.ifBlank { mode },
+                            note = existing.note.ifBlank { note }
+                        )
+                        continue
+                    }
+
                     rows.add(
                         RawImportRow(
                             rowNumber = rowCounter++,
@@ -685,7 +805,8 @@ object ImportPipeline {
                             timeRaw = optAnyString(c, "timeLabel", "time") ?: "",
                             isoDateRaw = isoRaw,
                             timestampRaw = tsRaw,
-                            walletRaw = optAnyString(c, "walletId", "walletName", "wallet") ?: "Cash",
+                            walletRaw = optAnyString(c, "walletId", "walletName", "wallet")
+                                ?: fileWalletFallback.ifBlank { "Cash" },
                             transportModeRaw = mode,
                             dayOfMonth = if (c.has("dayOfMonth")) c.optInt("dayOfMonth") else null,
                             monthIndex = if (c.has("monthIndex")) c.optInt("monthIndex") else null,
@@ -695,11 +816,43 @@ object ImportPipeline {
                 }
             }
 
+            val repaymentsByEntry = mutableMapOf<Long, MutableList<ImportRepaymentSeed>>()
+            obj.optJSONArray("peopleRepayments")?.let { rArr ->
+                for (i in 0 until rArr.length()) {
+                    val r = rArr.optJSONObject(i) ?: continue
+                    if (r.optBoolean("isDeleted", false)) continue
+                    val entryId = r.optLong("peopleEntryId", -1L)
+                    val amtPaisa = parseAmountToPaisa(optAnyString(r, "amount", "amount_bdt") ?: "0")?.absPaisa ?: 0L
+                    if (entryId > 0L && amtPaisa > 0L) {
+                        val wId = PocketTaxonomy.resolveWalletId(
+                            optAnyString(r, "walletId", "walletName", "wallet") ?: "cash"
+                        )
+                        val rTs = if (r.has("timestampMillis") && !r.isNull("timestampMillis")) {
+                            r.optLong("timestampMillis", 0L).coerceAtLeast(0L)
+                        } else 0L
+                        repaymentsByEntry.getOrPut(entryId) { mutableListOf() }.add(
+                            ImportRepaymentSeed(
+                                amountPaisa = amtPaisa,
+                                walletId = wId,
+                                note = optAnyString(r, "note") ?: "",
+                                timestampMillis = rTs
+                            )
+                        )
+                    }
+                }
+            }
+
             obj.optJSONArray("peopleLedger")?.let { pArr ->
                 for (i in 0 until pArr.length()) {
                     val p = pArr.optJSONObject(i) ?: continue
+                    if (p.optBoolean("isDeleted", false)) continue
+                    val entryId = p.optLong("id", -1L)
                     val entryType = optAnyString(p, "entryType", "type") ?: "lent"
                     val person = optAnyString(p, "personName", "person", "name") ?: "Contact"
+                    val originWallet = optAnyString(
+                        p,
+                        "originWalletId", "originWalletName", "walletId", "walletName", "wallet"
+                    ) ?: fileWalletFallback.ifBlank { "Cash" }
                     rows.add(
                         RawImportRow(
                             rowNumber = rowCounter++,
@@ -711,10 +864,59 @@ object ImportPipeline {
                             amountRaw = optAnyString(p, "principalAmount", "amount", "amount_bdt") ?: "0",
                             dateRaw = optAnyString(p, "date") ?: "",
                             isoDateRaw = optAnyString(p, "isoDate", "iso_date") ?: "",
-                            timestampRaw = if (p.has("timestampMillis")) p.optLong("timestampMillis", 0L).takeIf { it > 0L } else null,
-                            walletRaw = optAnyString(p, "originWalletId", "originWalletName", "wallet") ?: "Cash",
+                            timestampRaw = if (p.has("timestampMillis") && !p.isNull("timestampMillis")) {
+                                p.optLong("timestampMillis", 0L).takeIf { it > 0L }
+                            } else null,
+                            walletRaw = originWallet,
                             personNameRaw = person,
-                            adjustOriginWallet = p.optBoolean("adjustOriginWallet", false)
+                            adjustOriginWallet = p.optBoolean("adjustOriginWallet", false),
+                            repayments = if (entryId > 0L) repaymentsByEntry[entryId].orEmpty() else emptyList()
+                        )
+                    )
+                }
+            }
+
+            obj.optJSONArray("vaultActivities")?.let { vArr ->
+                for (i in 0 until vArr.length()) {
+                    val v = vArr.optJSONObject(i) ?: continue
+                    if (v.optBoolean("isDeleted", false)) continue
+                    val amtRaw = optAnyString(v, "amount", "amount_bdt", "value") ?: "0"
+                    val parsedAmt = parseAmountToPaisa(amtRaw) ?: continue
+                    val absPaisa = parsedAmt.absPaisa
+                    if (absPaisa <= 0L) continue
+                    val tsRaw = if (v.has("timestampMillis") && !v.isNull("timestampMillis")) {
+                        v.optLong("timestampMillis", 0L).takeIf { it > 0L }
+                    } else null
+                    val isoRaw = optAnyString(v, "isoDate", "iso_date") ?: ""
+                    if ((tsRaw != null && "$tsRaw|$absPaisa" in vaultTxKeys) ||
+                        (isoRaw.isNotBlank() && "$isoRaw|$absPaisa" in vaultTxKeys)
+                    ) {
+                        continue
+                    }
+                    val vTitle = optAnyString(v, "title") ?: ""
+                    val vType = (optAnyString(v, "type", "tx_type", "kind") ?: "").lowercase(Locale.US)
+                    val isWithdraw = vType in vaultWithdrawKeywords ||
+                        parsedAmt.wasNegative ||
+                        vTitle.contains("withdraw", ignoreCase = true)
+                    val counterparty = optAnyString(
+                        v,
+                        "walletId", "walletName", "wallet", "toWalletId", "toWalletName"
+                    ) ?: "Cash"
+                    val cleanMag = String.format(Locale.US, "%.2f", absPaisa / 100.0)
+                    rows.add(
+                        RawImportRow(
+                            rowNumber = rowCounter++,
+                            sourceId = optAnyString(v, "id", "sourceId") ?: "",
+                            title = vTitle.ifBlank { if (isWithdraw) "Withdraw from Savings" else "Deposit to Savings" },
+                            note = optAnyString(v, "subtitle", "note") ?: "",
+                            categoryRaw = "Vault",
+                            typeRaw = if (isWithdraw) "vault_withdraw" else "vault_deposit",
+                            amountRaw = cleanMag,
+                            dateRaw = optAnyString(v, "date") ?: "",
+                            isoDateRaw = isoRaw,
+                            timestampRaw = tsRaw,
+                            walletRaw = if (isWithdraw) "savings" else counterparty,
+                            toWalletRaw = if (isWithdraw) counterparty else "savings"
                         )
                     )
                 }
@@ -732,7 +934,11 @@ object ImportPipeline {
         }
     }
 
-    private fun jsonObjectToRawTransaction(t: JSONObject, rowNumber: Int): RawImportRow {
+    private fun jsonObjectToRawTransaction(
+        t: JSONObject,
+        rowNumber: Int,
+        defaultWallet: String = ""
+    ): RawImportRow {
         val tsRaw = when {
             t.has("timestampMillis") && !t.isNull("timestampMillis") -> t.optLong("timestampMillis", 0L).takeIf { it > 0L }
             t.has("timestamp_ms") && !t.isNull("timestamp_ms") -> t.optLong("timestamp_ms", 0L).takeIf { it > 0L }
@@ -751,8 +957,17 @@ object ImportPipeline {
             timeRaw = optAnyString(t, "time", "timeLabel") ?: "",
             isoDateRaw = optAnyString(t, "isoDate", "iso_date") ?: "",
             timestampRaw = tsRaw,
-            walletRaw = optAnyString(t, "wallet", "walletId", "walletName", "account", "from_wallet") ?: "",
-            toWalletRaw = optAnyString(t, "toWalletId", "toWalletName", "to_wallet", "destination_wallet") ?: "",
+            walletRaw = optAnyString(
+                t,
+                "walletId", "walletName", "wallet",
+                "originWalletId", "originWalletName",
+                "fromWalletId", "fromWalletName", "from_wallet", "source_wallet",
+                "account", "accountName"
+            ) ?: defaultWallet,
+            toWalletRaw = optAnyString(
+                t,
+                "toWalletId", "toWalletName", "to_wallet", "destination_wallet", "destinationWallet"
+            ) ?: "",
             transportModeRaw = optAnyString(t, "transport_mode", "transportMode", "mode", "vehicle") ?: "",
             personNameRaw = optAnyString(t, "personName", "person", "counterparty") ?: "",
             adjustOriginWallet = t.optBoolean("adjustOriginWallet", false),
@@ -772,7 +987,8 @@ object ImportPipeline {
         return null
     }
 
-    private fun parseCsvToRawRows(rawText: String): EitherRaw {
+    private fun parseCsvToRawRows(rawText: String, fileName: String = ""): EitherRaw {
+        val fileWalletFallback = inferWalletFromFileName(fileName)
         val text = rawText.removePrefix("\uFEFF").trim()
         val records = splitCsvRecords(text).filter { it.isNotBlank() }
         if (records.size < 2) {
@@ -794,17 +1010,27 @@ object ImportPipeline {
         val idIdx = idxOf("id", "source_id", "sourceid", "reference", "ref")
         val typeIdx = idxOf("type", "tx_type", "entry_type", "direction", "kind")
         val catIdx = idxOf("category", "cat")
-        val walletIdx = idxOf("wallet", "from_wallet", "account", "wallet_id")
-        val toWalletIdx = idxOf("to_wallet", "destination_wallet", "to_wallet_id")
+        val walletIdx = idxOf(
+            "wallet_id", "wallet_name", "wallet",
+            "from_wallet", "from_wallet_id",
+            "origin_wallet", "origin_wallet_id",
+            "source_wallet", "account", "account_name", "payment_method"
+        )
+        val toWalletIdx = idxOf("to_wallet_id", "to_wallet_name", "to_wallet", "destination_wallet", "target_wallet")
         val titleIdx = idxOf("title", "description", "desc", "particulars", "details", "merchant")
-        val amountIdx = idxOf("amount_bdt", "amount", "value", "taka", "bdt")
+        val amountIdx = idxOf("amount_bdt", "amount", "principal_bdt", "principal_amount", "value", "taka", "bdt")
         val fareIdx = idxOf("fare_bdt", "fare")
         val modeIdx = idxOf("mode", "transport_mode", "vehicle")
         val routeIdx = idxOf("route_note", "route")
         val noteIdx = idxOf("note", "notes", "memo", "remarks")
         val personIdx = idxOf("person", "person_name", "counterparty")
+        val repaidIdx = idxOf("repaid_bdt")
+        val adjustIdx = idxOf("adjust_origin_wallet")
+        val subtitleIdx = idxOf("subtitle")
 
         val isTransportCsv = fareIdx >= 0 && modeIdx >= 0
+        val isPeopleCsv = !isTransportCsv && personIdx >= 0 && idxOf("principal_bdt", "principal_amount") >= 0
+        val isVaultCsv = !isTransportCsv && !isPeopleCsv && subtitleIdx >= 0 && typeIdx < 0
         val effectiveAmountIdx = if (amountIdx >= 0) amountIdx else fareIdx
         if (effectiveAmountIdx < 0) {
             return EitherRaw.Err(
@@ -838,18 +1064,9 @@ object ImportPipeline {
             }
             fun col(i: Int): String = if (i in cols.indices) cols[i].trim() else ""
 
-            val rawTitle = when {
-                isTransportCsv -> {
-                    val m = col(modeIdx)
-                    val r = col(routeIdx).ifBlank { col(noteIdx) }
-                    if (r.isNotBlank()) "$m • $r" else m
-                }
-                else -> col(titleIdx)
-            }
-            val rawCat = if (isTransportCsv) "Transport" else col(catIdx)
-            val rawType = if (isTransportCsv) "expense" else col(typeIdx)
             val rawAmt = col(effectiveAmountIdx)
-            if (rawAmt.isNotBlank() && parseAmountToPaisa(rawAmt) == null) {
+            val parsedAmt = if (rawAmt.isNotBlank()) parseAmountToPaisa(rawAmt) else null
+            if (rawAmt.isNotBlank() && parsedAmt == null) {
                 return EitherRaw.Err(
                     field = headerCols.getOrElse(effectiveAmountIdx) { "amount" },
                     rowIndex = rowNum,
@@ -857,25 +1074,100 @@ object ImportPipeline {
                 )
             }
 
-            rows.add(
-                RawImportRow(
-                    rowNumber = rowNum,
-                    sourceId = col(idIdx),
-                    title = rawTitle,
-                    note = col(noteIdx).ifBlank { col(routeIdx) },
-                    categoryRaw = rawCat,
-                    typeRaw = rawType,
-                    amountRaw = rawAmt,
-                    dateRaw = col(dateIdx),
-                    timeRaw = col(timeIdx),
-                    isoDateRaw = col(isoIdx),
-                    timestampRaw = col(tsIdx).let { normalizeBanglaDigits(it).toLongOrNull() },
-                    walletRaw = col(walletIdx),
-                    toWalletRaw = col(toWalletIdx),
-                    transportModeRaw = col(modeIdx),
-                    personNameRaw = col(personIdx)
-                )
-            )
+            when {
+                isPeopleCsv -> {
+                    val personName = col(personIdx).ifBlank { col(titleIdx) }.ifBlank { "Contact" }
+                    val rawEntryType = col(typeIdx).ifBlank { "lent" }
+                    val originWallet = col(walletIdx).ifBlank { fileWalletFallback.ifBlank { "Cash" } }
+                    val repaidPaisa = col(repaidIdx).let { parseAmountToPaisa(it) }?.absPaisa ?: 0L
+                    val repSeeds = if (repaidPaisa > 0L) {
+                        listOf(
+                            ImportRepaymentSeed(
+                                amountPaisa = repaidPaisa,
+                                walletId = PocketTaxonomy.resolveWalletId(originWallet),
+                                note = "Restored repayment"
+                            )
+                        )
+                    } else emptyList()
+                    val adjustOrigin = if (adjustIdx >= 0) col(adjustIdx).equals("true", ignoreCase = true) else false
+
+                    rows.add(
+                        RawImportRow(
+                            rowNumber = rowNum,
+                            sourceId = col(idIdx),
+                            title = personName,
+                            note = col(noteIdx),
+                            categoryRaw = if (rawEntryType.equals("borrowed", ignoreCase = true)) "Borrowed" else "Lent",
+                            typeRaw = rawEntryType,
+                            amountRaw = rawAmt,
+                            dateRaw = col(dateIdx),
+                            timeRaw = col(timeIdx),
+                            isoDateRaw = col(isoIdx),
+                            timestampRaw = col(tsIdx).let { normalizeBanglaDigits(it).toLongOrNull() },
+                            walletRaw = originWallet,
+                            personNameRaw = personName,
+                            adjustOriginWallet = adjustOrigin,
+                            repayments = repSeeds
+                        )
+                    )
+                }
+                isVaultCsv -> {
+                    val vTitle = col(titleIdx).ifBlank { "Vault Transfer" }
+                    val isWithdraw = (parsedAmt?.wasNegative == true) || vTitle.contains("withdraw", ignoreCase = true)
+                    val counterparty = col(toWalletIdx).ifBlank { col(walletIdx) }.ifBlank { fileWalletFallback.ifBlank { "Cash" } }
+                    val cleanMag = parsedAmt?.let { String.format(Locale.US, "%.2f", it.absPaisa / 100.0) } ?: rawAmt
+                    rows.add(
+                        RawImportRow(
+                            rowNumber = rowNum,
+                            sourceId = col(idIdx),
+                            title = vTitle,
+                            note = col(noteIdx).ifBlank { col(subtitleIdx) },
+                            categoryRaw = "Vault",
+                            typeRaw = if (isWithdraw) "vault_withdraw" else "vault_deposit",
+                            amountRaw = cleanMag,
+                            dateRaw = col(dateIdx),
+                            timeRaw = col(timeIdx),
+                            isoDateRaw = col(isoIdx),
+                            timestampRaw = col(tsIdx).let { normalizeBanglaDigits(it).toLongOrNull() },
+                            walletRaw = if (isWithdraw) "savings" else counterparty,
+                            toWalletRaw = if (isWithdraw) counterparty else "savings"
+                        )
+                    )
+                }
+                else -> {
+                    val rawTitle = when {
+                        isTransportCsv -> {
+                            val m = col(modeIdx)
+                            val r = col(routeIdx).ifBlank { col(noteIdx) }
+                            if (r.isNotBlank()) "$m • $r" else m
+                        }
+                        else -> col(titleIdx)
+                    }
+                    val rawCat = if (isTransportCsv) "Transport" else col(catIdx)
+                    val rawType = if (isTransportCsv) "expense" else col(typeIdx)
+                    val rawWallet = col(walletIdx).ifBlank { fileWalletFallback }
+
+                    rows.add(
+                        RawImportRow(
+                            rowNumber = rowNum,
+                            sourceId = col(idIdx),
+                            title = rawTitle,
+                            note = col(noteIdx).ifBlank { col(routeIdx) }.ifBlank { col(subtitleIdx) },
+                            categoryRaw = rawCat,
+                            typeRaw = rawType,
+                            amountRaw = rawAmt,
+                            dateRaw = col(dateIdx),
+                            timeRaw = col(timeIdx),
+                            isoDateRaw = col(isoIdx),
+                            timestampRaw = col(tsIdx).let { normalizeBanglaDigits(it).toLongOrNull() },
+                            walletRaw = rawWallet,
+                            toWalletRaw = col(toWalletIdx),
+                            transportModeRaw = col(modeIdx),
+                            personNameRaw = col(personIdx)
+                        )
+                    )
+                }
+            }
         }
 
         if (rows.isEmpty()) {
@@ -1140,7 +1432,11 @@ object ImportPipeline {
             val amtPaisa = item.parsedAmount?.absPaisa ?: 0L
             val effectiveToWallet = when (item.kind) {
                 ImportRowKind.VAULT_DEPOSIT -> "savings"
-                ImportRowKind.VAULT_WITHDRAW -> if (item.toWalletId.isNotBlank() && item.toWalletId != "savings") item.toWalletId else item.walletId
+                ImportRowKind.VAULT_WITHDRAW -> when {
+                    item.toWalletId.isNotBlank() && item.toWalletId != "savings" -> item.toWalletId
+                    item.walletId != "savings" -> item.walletId
+                    else -> "cash"
+                }
                 else -> item.toWalletId
             }
             val effectiveFromWallet = when (item.kind) {
@@ -1179,7 +1475,8 @@ object ImportPipeline {
                     needsReviewReason = item.needsReviewReason,
                     warning = item.walletWarning,
                     adjustOriginWallet = item.raw.adjustOriginWallet,
-                    isPairedTransfer = item.isPairedTransfer
+                    isPairedTransfer = item.isPairedTransfer,
+                    repayments = item.raw.repayments
                 )
             )
         }
@@ -1227,8 +1524,12 @@ object ImportPipeline {
                 row.transportMode.ifBlank { PocketTaxonomy.inferTransportMode("${row.title} ${row.note}") }
             } else ""
             val cleanWallet = PocketTaxonomy.resolveWalletId(newWalletId)
+            val effectiveFromWallet = if (newKind == ImportRowKind.VAULT_WITHDRAW) "savings" else cleanWallet
             val cleanToWallet = when (newKind) {
                 ImportRowKind.VAULT_DEPOSIT -> "savings"
+                ImportRowKind.VAULT_WITHDRAW -> if (toWalletId.isNotBlank() && toWalletId != "savings") {
+                    PocketTaxonomy.resolveWalletId(toWalletId)
+                } else if (cleanWallet != "savings") cleanWallet else "cash"
                 ImportRowKind.TRANSFER -> if (toWalletId.isNotBlank() && toWalletId != cleanWallet) toWalletId else ""
                 else -> ""
             }
@@ -1236,7 +1537,7 @@ object ImportPipeline {
                 dhakaDateIso = row.dhakaDateIso,
                 amountPaisa = row.amountPaisa,
                 kind = newKind,
-                walletId = cleanWallet,
+                walletId = effectiveFromWallet,
                 toWalletId = cleanToWallet,
                 description = "${row.title} ${row.note}",
                 sourceId = row.sourceId
@@ -1244,7 +1545,7 @@ object ImportPipeline {
             row.copy(
                 kind = newKind,
                 category = cleanCat,
-                walletId = cleanWallet,
+                walletId = effectiveFromWallet,
                 toWalletId = cleanToWallet,
                 transportMode = cleanTransportMode,
                 fingerprint = updatedFp,
