@@ -541,7 +541,7 @@ object PocketLedgerCalculator {
         return AnalyticsSummary(
             cashflow = cashflow,
             savingsRatePct = savingsRatePct,
-            remainingDaysInMonth = remainingDaysInMonth,
+            remainingDaysInMonth = remainingDays,
             safeToSpendPerDay = safePerDay,
             earnTargetPct = earnTargetPct,
             healthScore = healthScore,
