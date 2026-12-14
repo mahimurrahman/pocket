@@ -183,7 +183,7 @@ fun QuickEntryBottomSheet(
         )
     }
     var selectedTimestamp by remember(modalState) {
-        mutableLongStateOf(modalState.editingTransaction?.timestampMillis ?: System.currentTimeMillis())
+        mutableLongStateOf(modalState.editingTransaction?.timestampMillis ?: modalState.initialTimestampMillis ?: System.currentTimeMillis())
     }
     var adjustPeopleWallet by remember(modalState) { mutableStateOf(true) }
 

@@ -307,6 +307,12 @@ fun PocketAppRoot(
                             onReplayDailyBrief = viewModel::replayDailyVoiceBrief,
                             onRefreshDailyBrief = viewModel::refreshDailyVoiceBrief,
                             onSeekDailyBrief = viewModel::seekDailyVoiceBrief,
+                            onAddForDate = { ts ->
+                                viewModel.openQuickEntry(
+                                    mode = QuickEntryMode.EXPENSE,
+                                    initialTimestampMillis = ts
+                                )
+                            },
                             onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                             onOpenQuickSettings = { viewModel.setQuickSettingsVisible(true) }
                         )

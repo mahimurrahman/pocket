@@ -602,18 +602,32 @@ private fun LedgerTransactionCard(
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
+                val displayTitle = tx.displayPrimaryTitle()
+                val extraNote = tx.displayExtraNote()
+                val isTransport = tx.category.equals("Transport", ignoreCase = true) && !isTransfer
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = tx.title,
+                        text = displayTitle,
                         style = type.title,
                         color = ext.text,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
+                    if (isTransport) {
+                        val transitMode = PocketTaxonomy.inferTransportMode("${tx.title} ${tx.note}")
+                        Surface(shape = CircleShape, color = ext.incomeContainer) {
+                            Text(
+                                text = transitMode,
+                                style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                                color = ext.income,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     if (tx.isAiGenerated) {
                         Surface(shape = CircleShape, color = ext.primaryContainer) {
                             Row(
@@ -629,6 +643,15 @@ private fun LedgerTransactionCard(
                     if (tx.isVerified) {
                         Icon(Icons.Rounded.Verified, contentDescription = "Verified", tint = ext.income, modifier = Modifier.size(15.dp))
                     }
+                }
+                if (extraNote.isNotBlank()) {
+                    Text(
+                        text = extraNote,
+                        style = type.bodySm,
+                        color = ext.text2,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 Text(
                     text = "${tx.category} • $walletPath • ${tx.timeLabel}",

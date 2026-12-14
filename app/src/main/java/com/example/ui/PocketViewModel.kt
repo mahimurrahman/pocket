@@ -67,7 +67,8 @@ data class QuickEntryModalState(
     val mode: QuickEntryMode = QuickEntryMode.EXPENSE,
     val editingTransaction: TransactionEntity? = null,
     val initialWalletId: String = "cash",
-    val initialToWalletId: String = "savings"
+    val initialToWalletId: String = "savings",
+    val initialTimestampMillis: Long? = null
 )
 
 data class PocketSnackbarEvent(
@@ -407,7 +408,8 @@ class PocketViewModel(application: Application) : AndroidViewModel(application) 
         mode: QuickEntryMode = QuickEntryMode.EXPENSE,
         editing: TransactionEntity? = null,
         initialWalletId: String = "cash",
-        initialToWalletId: String = "savings"
+        initialToWalletId: String = "savings",
+        initialTimestampMillis: Long? = null
     ) {
         _uiLocal.update {
             it.copy(
@@ -416,7 +418,8 @@ class PocketViewModel(application: Application) : AndroidViewModel(application) 
                     mode = mode,
                     editingTransaction = editing,
                     initialWalletId = initialWalletId,
-                    initialToWalletId = initialToWalletId
+                    initialToWalletId = initialToWalletId,
+                    initialTimestampMillis = initialTimestampMillis
                 ),
                 isAccountPopoverVisible = false
             )
@@ -424,7 +427,7 @@ class PocketViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun closeQuickEntry() =
-        _uiLocal.update { it.copy(quickEntryModal = it.quickEntryModal.copy(isVisible = false, editingTransaction = null)) }
+        _uiLocal.update { it.copy(quickEntryModal = it.quickEntryModal.copy(isVisible = false, editingTransaction = null, initialTimestampMillis = null)) }
 
     fun openCommuteEditor(log: CommuteLogEntity) =
         _uiLocal.update { it.copy(editingCommuteLog = log) }
@@ -526,7 +529,7 @@ class PocketViewModel(application: Application) : AndroidViewModel(application) 
             }
             val signed = if (typeStr == "income") abs(amountAbs) else -abs(amountAbs)
             val updated = editing.copy(
-                title = title.ifBlank {
+                title = title.trim().ifBlank { note.trim() }.ifBlank {
                     if (typeStr == "transfer") "$cleanWalletName → ${PocketTaxonomy.walletNameForId(cleanToId)}" else category
                 },
                 category = category,
@@ -1448,7 +1451,7 @@ class PocketViewModel(application: Application) : AndroidViewModel(application) 
                     note = kind.newNote
                 )
                 repository.updateTransaction(updated, existing)
-                outcomeMsg = "Updated \"${updated.title}\" (${BdtFormatter.formatWhole(abs(updated.amount))})"
+                outcomeMsg = "Updated \"${updated.displayPrimaryTitle()}\" (${BdtFormatter.formatWhole(abs(updated.amount))})"
             }
 
             is GroqActionKind.DeleteTransaction -> {
@@ -1625,7 +1628,7 @@ class PocketViewModel(application: Application) : AndroidViewModel(application) 
                         principalAmount = abs(entry.amount),
                         originWalletIdOrName = entry.walletId,
                         adjustOriginWallet = true,
-                        note = entry.note.ifBlank { "Logged via AI Review Card" },
+                        note = entry.note,
                         timestampMillis = entry.timestampMillis
                     )
                 }
@@ -1635,7 +1638,7 @@ class PocketViewModel(application: Application) : AndroidViewModel(application) 
                         toWalletIdOrName = entry.toWalletId,
                         amountAbs = abs(entry.amount),
                         title = entry.title,
-                        note = entry.note.ifBlank { "Logged via AI Review Card" },
+                        note = entry.note,
                         timestampMillis = entry.timestampMillis
                     )
                     if (txId > 0L) savedTxIds.add(txId)

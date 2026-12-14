@@ -506,6 +506,8 @@ class PocketRepository(
         val isoDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
             .format(Date(timestampMillis))
 
+        val effectiveTitle = title.trim().ifBlank { note.trim() }.ifBlank { category }
+
         val effectiveFp = fingerprint.ifBlank {
             ImportPipeline.computeFingerprint(
                 dhakaDateIso = isoDate,
@@ -513,12 +515,12 @@ class PocketRepository(
                 kind = if (cleanType == "income") ImportRowKind.INCOME else ImportRowKind.EXPENSE,
                 walletId = walletId,
                 toWalletId = "",
-                description = "${title.ifBlank { category }} $note"
+                description = "$effectiveTitle $note"
             )
         }
 
         val tx = TransactionEntity(
-            title = title.ifBlank { category },
+            title = effectiveTitle,
             category = category,
             walletId = walletId,
             walletName = walletName,
@@ -599,7 +601,7 @@ class PocketRepository(
         val dateShort = SimpleDateFormat("EEE, dd MMM yyyy", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }
             .format(Date(timestampMillis))
 
-        val txTitle = title.trim().ifBlank { "$fromName → $toName" }
+        val txTitle = title.trim().ifBlank { note.trim() }.ifBlank { "$fromName → $toName" }
         val category = if (fromId == "savings" || toId == "savings") "Vault" else "Wallet Move"
 
         val tx = TransactionEntity(
@@ -933,6 +935,7 @@ class PocketRepository(
                 type = "expense",
                 timestampMillis = timestampMillis,
                 tagsCsv = "#commute,#${mode.lowercase().replace(" ", "")}",
+                note = note,
                 fingerprint = fp,
                 skipCommuteSync = true
             )

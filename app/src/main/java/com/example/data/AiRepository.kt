@@ -310,7 +310,7 @@ class GroqAiEngine {
             - Lent / owes me -> type "lent", personName filled, category "Personal".
             - Borrowed / I owe -> type "borrowed", personName filled, category "Personal".
             - DATE RULE (CRITICAL): If the user mentions ANY specific or relative date (e.g. "13 December", "Dec 13", "yesterday", "2 days ago", "last Friday"), compute the exact YYYY-MM-DD relative to today ($todayIso) and put it in "date". Otherwise set "date" to "$todayIso".
-            - Write crisp, clean English titles.
+            - Write crisp, clean English titles preserving the user's handwritten description/reason (never replace a real description with just a category name like "Food" or "Others"), and put extra details in "note".
             Each object fields: title (string), category (string), wallet (string), toWallet (string, empty unless transfer), amount (positive number), type (string), personName (string, empty if not lent/borrowed), note (string), date (string "YYYY-MM-DD"), transportMode (string, one of the 7 modes if Transport else "").
         """.trimIndent()
         return systemPrompt to todayIso
@@ -424,7 +424,8 @@ class GroqAiEngine {
                 3. "intent": "question" -> User is asking a question about balances, spending, transport, people ledger, or savings. Leave "entries" and "actions" empty.
 
                 Rules:
-                - For edit/delete actions, match the exact ID from "recent_transactions" or "recent_transport_trips" whenever possible, and also fill "matchQuery" with the item title/keyword. If user says "last entry" or "latest transaction", pick the first transaction in "recent_transactions".
+                - For edit/delete actions, match the exact ID from "recent_transactions" or "recent_transport_trips" whenever possible, and also fill "matchQuery" with the item title/keyword/note. If user says "last entry" or "latest transaction", pick the first transaction in "recent_transactions".
+                - When the user asks to edit or change a transaction's description or note, update "newTitle" and/or "newNote" with the user's exact text (never leave a generic category name like "Food" as "newTitle" if the user provided a real description).
                 - Output clean English strings everywhere.
             """.trimIndent()
 
@@ -560,7 +561,14 @@ class GroqAiEngine {
                     "edit_transaction" -> {
                         val tx = findTx(obj.optLong("transactionId", -1L), obj.optString("matchQuery", ""))
                             ?: continue
-                        val newTitle = obj.optString("newTitle", "").trim().ifBlank { tx.title }
+                        val rawNewTitle = obj.optString("newTitle", "").trim()
+                        val rawNewNote = obj.optString("newNote", "").trim()
+                        val newNote = rawNewNote.ifBlank { tx.note }
+                        val newTitle = when {
+                            rawNewTitle.isNotBlank() -> rawNewTitle
+                            rawNewNote.isNotBlank() && (tx.title.isBlank() || tx.title.equals(tx.category, ignoreCase = true)) -> rawNewNote
+                            else -> tx.title
+                        }
                         val rawAmt = if (obj.isNull("newAmount")) abs(tx.amount) else abs(obj.optDouble("newAmount", abs(tx.amount)))
                         val finalAmt = if (rawAmt > 0.0) rawAmt else abs(tx.amount)
                         val rawWallet = obj.optString("newWallet", "").trim()
@@ -573,14 +581,14 @@ class GroqAiEngine {
                         } else {
                             tx.timestampMillis
                         }
-                        val newNote = obj.optString("newNote", "").trim().ifBlank { tx.note }
                         val wName = PocketTaxonomy.walletNameForId(newWalletId)
+                        val noteSuffix = if (newNote.isNotBlank() && !newNote.equals(newTitle, ignoreCase = true)) " • $newNote" else ""
                         add(
                             GroqPendingAction(
                                 id = seedId++,
                                 badge = "EDIT TRANSACTION",
-                                title = if (newTitle != tx.title) "${tx.title} → $newTitle" else newTitle,
-                                subtitle = "$newCat • $wName • ${dateFmt.format(java.util.Date(newTs))}",
+                                title = if (newTitle != tx.displayPrimaryTitle()) "${tx.displayPrimaryTitle()} → $newTitle" else newTitle,
+                                subtitle = "$newCat • $wName • ${dateFmt.format(java.util.Date(newTs))}$noteSuffix",
                                 amountLabel = BdtFormatter.formatWhole(finalAmt),
                                 kind = GroqActionKind.EditTransaction(
                                     transactionId = tx.id,
@@ -829,12 +837,14 @@ class GroqAiEngine {
                 } else ""
 
                 val title = rawTitle.ifBlank {
-                    when {
-                        personName.isNotBlank() -> personName
-                        isTransportEntry -> "$resolvedTransportMode Trip"
-                        type == "transfer" && toWalletId.isNotBlank() ->
-                            "$walletName → ${PocketTaxonomy.walletNameForId(toWalletId)}"
-                        else -> category
+                    rawNote.ifBlank {
+                        when {
+                            personName.isNotBlank() -> personName
+                            isTransportEntry -> "$resolvedTransportMode Trip"
+                            type == "transfer" && toWalletId.isNotBlank() ->
+                                "$walletName → ${PocketTaxonomy.walletNameForId(toWalletId)}"
+                            else -> category
+                        }
                     }
                 }
                 val signedAmount = when (type) {

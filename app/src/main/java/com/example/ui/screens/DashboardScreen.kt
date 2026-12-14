@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Mic
@@ -43,11 +45,17 @@ import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,8 +78,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.BdtFormatter
+import com.example.data.ImportPipeline
 import com.example.data.PocketLedgerCalculator
 import com.example.data.local.PeopleEntryWithHistory
+import com.example.data.local.PocketTaxonomy
 import com.example.data.local.TransactionEntity
 import com.example.data.local.WalletEntity
 import com.example.ui.PocketUiState
@@ -116,6 +126,7 @@ fun DashboardScreen(
     onReplayDailyBrief: () -> Unit,
     onRefreshDailyBrief: () -> Unit,
     onSeekDailyBrief: (Int) -> Unit,
+    onAddForDate: (Long) -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenQuickSettings: () -> Unit
 ) {
@@ -128,6 +139,7 @@ fun DashboardScreen(
     val isAiActive = state.preferences.isAiActiveAndReady
 
     var pendingSoftDeleteTx by remember { mutableStateOf<TransactionEntity?>(null) }
+    var showDayInspector by remember { mutableStateOf(false) }
 
     val periodCashflow = remember(state.transactions, state.dashboardPeriod) {
         PocketLedgerCalculator.computeCashflow(state.transactions, state.dashboardPeriod)
@@ -457,6 +469,7 @@ fun DashboardScreen(
                     masked = masked,
                     onChangeMonth = onChangeCalendarMonth,
                     onSelectDay = onSelectCalendarDay,
+                    onOpenDayInspector = { showDayInspector = true },
                     onEditTransaction = onEditTransaction,
                     modifier = Modifier.padding(horizontal = hPad)
                 )
@@ -485,9 +498,31 @@ fun DashboardScreen(
         }
     }
 
+    if (showDayInspector) {
+        DayInspectorBottomSheet(
+            year = state.calendarYear,
+            monthIndex = state.calendarMonthIndex,
+            selectedDay = state.selectedCalendarDay,
+            transactions = state.transactions,
+            masked = masked,
+            onDismiss = { showDayInspector = false },
+            onEditTransaction = { tx ->
+                showDayInspector = false
+                onEditTransaction(tx)
+            },
+            onRequestDelete = { tx ->
+                pendingSoftDeleteTx = tx
+            },
+            onAddForDate = { ts ->
+                showDayInspector = false
+                onAddForDate(ts)
+            }
+        )
+    }
+
     pendingSoftDeleteTx?.let { tx ->
         SoftDeleteTwoStepModal(
-            itemLabel = tx.title,
+            itemLabel = tx.displayPrimaryTitle(),
             impactNote = if (tx.type == "transfer" && tx.toWalletName.isNotBlank()) {
                 "Transfer (${tx.walletName} → ${tx.toWalletName}) will be safely reversed on both wallets."
             } else {
@@ -1760,6 +1795,7 @@ private fun FinancialCalendarCard(
     masked: Boolean,
     onChangeMonth: (Int) -> Unit,
     onSelectDay: (Int) -> Unit,
+    onOpenDayInspector: () -> Unit,
     onEditTransaction: (TransactionEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1892,7 +1928,10 @@ private fun FinancialCalendarCard(
                                     .sizeIn(minHeight = 42.dp)
                                     .clip(RoundedCornerShape(layout.rSm))
                                     .background(if (isSelected) ext.primary else ext.surface2)
-                                    .clickable { onSelectDay(dayNum) },
+                                    .clickable {
+                                        onSelectDay(dayNum)
+                                        onOpenDayInspector()
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(
@@ -1931,7 +1970,11 @@ private fun FinancialCalendarCard(
             shape = RoundedCornerShape(layout.rMd),
             color = ext.surface2,
             border = BorderStroke(1.dp, ext.outline),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(layout.rMd))
+                .clickable { onOpenDayInspector() }
+                .testTag("calendar_day_summary_strip")
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Row(
@@ -1944,7 +1987,10 @@ private fun FinancialCalendarCard(
                         style = type.label,
                         color = ext.text
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = formatTakaAnnotated("+${BdtFormatter.formatWhole(dayIn, masked)}", FontWeight.Bold),
                             style = type.caption,
@@ -1955,6 +2001,11 @@ private fun FinancialCalendarCard(
                             style = type.caption,
                             color = ext.expense
                         )
+                        Text(
+                            text = "Inspect",
+                            style = type.caption.copy(fontWeight = FontWeight.Bold),
+                            color = ext.primary
+                        )
                     }
                 }
                 if (dayTxs.isNotEmpty()) {
@@ -1962,24 +2013,48 @@ private fun FinancialCalendarCard(
                     HorizontalDivider(color = ext.outline)
                     Spacer(Modifier.height(6.dp))
                     dayTxs.forEach { tx ->
+                        val primaryTitle = tx.displayPrimaryTitle()
+                        val extraNote = tx.displayExtraNote()
+                        val walletMeta = if (tx.type == "transfer" && tx.toWalletName.isNotBlank()) {
+                            "${tx.walletName} → ${tx.toWalletName}"
+                        } else {
+                            tx.walletName
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .sizeIn(minHeight = 40.dp)
+                                .sizeIn(minHeight = 44.dp)
                                 .clip(RoundedCornerShape(layout.rSm))
                                 .clickable { onEditTransaction(tx) }
                                 .padding(vertical = 6.dp, horizontal = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = tx.title,
-                                style = type.bodySm,
-                                color = ext.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = primaryTitle,
+                                    style = type.bodySm.copy(fontWeight = FontWeight.SemiBold),
+                                    color = ext.text,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (extraNote.isNotBlank()) {
+                                    Text(
+                                        text = extraNote,
+                                        style = type.caption,
+                                        color = ext.text2,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Text(
+                                    text = "${tx.category} • $walletMeta",
+                                    style = type.caption,
+                                    color = ext.text3,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = formatTakaAnnotated(
@@ -1997,6 +2072,333 @@ private fun FinancialCalendarCard(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DayInspectorBottomSheet(
+    year: Int,
+    monthIndex: Int,
+    selectedDay: Int,
+    transactions: List<TransactionEntity>,
+    masked: Boolean,
+    onDismiss: () -> Unit,
+    onEditTransaction: (TransactionEntity) -> Unit,
+    onRequestDelete: (TransactionEntity) -> Unit,
+    onAddForDate: (Long) -> Unit
+) {
+    val ext = PocketThemeTokens.extended
+    val layout = PocketThemeTokens.layout
+    val type = PocketThemeTokens.type
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    val dayMeta = remember(year, monthIndex, selectedDay) {
+        val cal = Calendar.getInstance(ImportPipeline.DHAKA_TZ).apply {
+            clear()
+            timeZone = ImportPipeline.DHAKA_TZ
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, monthIndex)
+            set(Calendar.DAY_OF_MONTH, 1)
+        }
+        val maxDays = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val clampedDay = selectedDay.coerceIn(1, maxDays)
+        cal.set(Calendar.DAY_OF_MONTH, clampedDay)
+        cal.set(Calendar.HOUR_OF_DAY, 12)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        val fullDate = SimpleDateFormat("dd MMM yyyy", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }.format(cal.time)
+        val shortDate = SimpleDateFormat("dd MMM", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }.format(cal.time)
+        val isoDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = ImportPipeline.DHAKA_TZ }.format(cal.time)
+        listOf(clampedDay.toString(), fullDate, shortDate, isoDate, cal.timeInMillis.toString())
+    }
+    val clampedDay = dayMeta[0].toInt()
+    val fullDateLabel = dayMeta[1]
+    val shortDateLabel = dayMeta[2]
+    val isoDateLabel = dayMeta[3]
+    val selectedDayNoonMillis = dayMeta[4].toLong()
+
+    val dayTxs = remember(transactions, year, monthIndex, clampedDay) {
+        transactions.filter { it.year == year && it.monthIndex == monthIndex && it.dayOfMonth == clampedDay }
+    }
+    val dayIn = remember(dayTxs) { dayTxs.filter { it.type == "income" }.sumOf { abs(it.amount) } }
+    val dayOut = remember(dayTxs) { dayTxs.filter { it.type == "expense" }.sumOf { abs(it.amount) } }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = ext.surface,
+        shape = RoundedCornerShape(topStart = layout.rSheetTop, topEnd = layout.rSheetTop),
+        modifier = Modifier.testTag("day_inspector_sheet")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 16.dp)
+        ) {
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Day Inspector",
+                        style = type.label.copy(fontWeight = FontWeight.Bold),
+                        color = ext.primary
+                    )
+                    Text(
+                        text = fullDateLabel,
+                        style = type.headline,
+                        color = ext.text
+                    )
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("day_inspector_close_btn")
+                ) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Close Day Inspector", tint = ext.text)
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // Day Income / Day Expense summary cards
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(layout.rMd),
+                    color = ext.incomeContainer,
+                    border = BorderStroke(1.dp, ext.income.copy(alpha = 0.25f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Day Income", style = type.caption, color = ext.text2)
+                        Text(
+                            text = formatTakaAnnotated(BdtFormatter.formatWhole(dayIn, masked), FontWeight.Bold),
+                            style = type.titleLg,
+                            color = ext.income
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(layout.rMd),
+                    color = ext.expenseContainer,
+                    border = BorderStroke(1.dp, ext.expense.copy(alpha = 0.25f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Day Expense", style = type.caption, color = ext.text2)
+                        Text(
+                            text = formatTakaAnnotated(BdtFormatter.formatWhole(dayOut, masked), FontWeight.Bold),
+                            style = type.titleLg,
+                            color = ext.expense
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // Full scrollable list of ALL entries for the selected day
+            if (dayTxs.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(layout.rLg),
+                    color = ext.surface2,
+                    border = BorderStroke(1.dp, ext.outline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ReceiptLong,
+                            contentDescription = null,
+                            tint = ext.text3,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Text(
+                            text = "No entries recorded on $shortDateLabel",
+                            style = type.title,
+                            color = ext.text
+                        )
+                        Text(
+                            text = "Tap the button below to add an expense, income, or transfer for this date.",
+                            style = type.caption,
+                            color = ext.text2,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(dayTxs, key = { it.id }) { tx ->
+                        val isIncome = tx.type == "income"
+                        val isTransfer = tx.type == "transfer"
+                        val isTransport = tx.category.equals("Transport", ignoreCase = true) && !isTransfer
+                        val walletMeta = if (isTransfer && tx.toWalletName.isNotBlank()) {
+                            "${tx.walletName} → ${tx.toWalletName}"
+                        } else {
+                            tx.walletName
+                        }
+                        val (rowTint, rowBg) = when {
+                            isIncome -> ext.income to ext.incomeContainer
+                            isTransfer -> ext.transfer to ext.transferContainer
+                            else -> ext.expense to ext.expenseContainer
+                        }
+                        val primaryTitle = tx.displayPrimaryTitle()
+                        val extraNote = tx.displayExtraNote()
+
+                        Surface(
+                            shape = RoundedCornerShape(layout.rLg),
+                            color = ext.surface2,
+                            border = BorderStroke(1.dp, ext.outline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(layout.rLg))
+                                .clickable { onEditTransaction(tx) }
+                                .testTag("day_inspector_tx_${tx.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                PocketIconWell(
+                                    icon = pocketIconForKey(tx.iconKey),
+                                    contentDescription = tx.category,
+                                    tint = rowTint,
+                                    containerColor = rowBg,
+                                    size = 40.dp,
+                                    iconSize = 20.dp,
+                                    cornerRadius = layout.rMd
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = primaryTitle,
+                                            style = type.title,
+                                            color = ext.text,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (isTransport) {
+                                            val transitMode = PocketTaxonomy.inferTransportMode("${tx.title} ${tx.note}")
+                                            Surface(shape = CircleShape, color = ext.incomeContainer) {
+                                                Text(
+                                                    text = transitMode,
+                                                    style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = ext.income,
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (extraNote.isNotBlank()) {
+                                        Text(
+                                            text = extraNote,
+                                            style = type.bodySm,
+                                            color = ext.text2,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Text(
+                                        text = "${tx.category} • $walletMeta • $shortDateLabel",
+                                        style = type.caption,
+                                        color = ext.text3,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(Modifier.width(6.dp))
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = formatTakaAnnotated(
+                                            if (isTransfer) BdtFormatter.formatWhole(abs(tx.amount), masked)
+                                            else BdtFormatter.formatSignedWhole(tx.amount, masked),
+                                            FontWeight.Bold
+                                        ),
+                                        style = type.title,
+                                        color = rowTint
+                                    )
+                                    Text(
+                                        text = tx.category,
+                                        style = type.caption,
+                                        color = ext.text3,
+                                        maxLines = 1
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onRequestDelete(tx) },
+                                    modifier = Modifier
+                                        .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                                        .testTag("day_inspector_delete_${tx.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DeleteOutline,
+                                        contentDescription = "Delete $primaryTitle",
+                                        tint = ext.text3,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            Button(
+                onClick = { onAddForDate(selectedDayNoonMillis) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ext.primary,
+                    contentColor = ext.onPrimary
+                ),
+                shape = RoundedCornerShape(layout.rMd),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sizeIn(minHeight = 52.dp)
+                    .testTag("day_inspector_add_btn")
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Add Record for $isoDateLabel",
+                    style = type.label.copy(fontWeight = FontWeight.Bold)
+                )
             }
         }
     }
@@ -2097,13 +2499,24 @@ private fun RecentTransactionsCard(
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
+                        val primaryTitle = tx.displayPrimaryTitle()
+                        val extraNote = tx.displayExtraNote()
                         Text(
-                            text = tx.title,
+                            text = primaryTitle,
                             style = type.title,
                             color = ext.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (extraNote.isNotBlank()) {
+                            Text(
+                                text = extraNote,
+                                style = type.bodySm,
+                                color = ext.text2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         Text(
                             text = "${tx.category} • $walletMeta • ${tx.timeLabel}",
                             style = type.caption,

@@ -239,7 +239,27 @@ data class TransactionEntity(
     val note: String = "",
     val fingerprint: String = "",
     val importBatchId: String = ""
-)
+) {
+    fun displayPrimaryTitle(): String {
+        val cleanTitle = title.trim()
+        val cleanNote = note.trim()
+        val titleIsJustCategory = cleanTitle.isBlank() || cleanTitle.equals(category.trim(), ignoreCase = true)
+        return when {
+            !titleIsJustCategory -> cleanTitle
+            cleanNote.isNotBlank() -> cleanNote
+            cleanTitle.isNotBlank() -> cleanTitle
+            else -> category.ifBlank { "Transaction" }
+        }
+    }
+
+    fun displayExtraNote(): String {
+        val primary = displayPrimaryTitle()
+        val cleanNote = note.trim()
+        return if (cleanNote.isNotBlank() && !cleanNote.equals(primary, ignoreCase = true)) {
+            cleanNote
+        } else ""
+    }
+}
 
 @Entity(tableName = "people_ledger")
 data class PeopleEntryEntity(

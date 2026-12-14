@@ -522,4 +522,42 @@ class ImportPipelineAndInvariantsTest {
         assertEquals(0.0, walletsAfterVault["cash"]!!.balance, 0.01)
         assertTrue(repository.runReconcileCheck().passed)
     }
+
+    @Test
+    fun `transaction display helpers prioritize handwritten description and save note as title when title blank`() = runBlocking {
+        val foodTx = TransactionEntity(
+            title = "Food",
+            category = "Food",
+            walletId = "cash",
+            walletName = "Cash",
+            amount = -100.0,
+            type = "expense",
+            timestampMillis = 1_765_000_000_000L,
+            dateGroupLabel = "08 DEC 2026",
+            timeLabel = "04:00 PM",
+            dayOfMonth = 8,
+            monthIndex = 11,
+            year = 2026,
+            iconKey = "restaurant",
+            note = "tea with friends"
+        )
+        assertEquals("tea with friends", foodTx.displayPrimaryTitle())
+        assertEquals("", foodTx.displayExtraNote())
+
+        val detailedTx = foodTx.copy(title = "Evening Snack", note = "tea with friends")
+        assertEquals("Evening Snack", detailedTx.displayPrimaryTitle())
+        assertEquals("tea with friends", detailedTx.displayExtraNote())
+
+        repository.addTransaction(
+            title = "",
+            category = "Food",
+            walletIdOrName = "cash",
+            amountAbs = 100.0,
+            type = "expense",
+            note = "tea with friends"
+        )
+        val saved = repository.activeTransactions.first().single()
+        assertEquals("tea with friends", saved.title)
+        assertEquals("tea with friends", saved.displayPrimaryTitle())
+    }
 }
