@@ -8,90 +8,90 @@ import androidx.compose.ui.graphics.Color
 // Zero hardcoded hex values allowed outside this file.
 // =============================================================================
 
-// --- Light Theme Base Tokens (§3.1) ---
-val LightBg = Color(0xFFF5F7FB)                 // --bg (never pure white)
-val LightSurface = Color(0xFFFFFFFF)            // --surface (cards)
-val LightSurface2 = Color(0xFFEDF0F7)           // --surface-2 (sunken track, input fill, progress track)
-val LightOutline = Color(0xFFDDE2EC)            // --outline (dividers, card borders)
-val LightOutlineStrong = Color(0xFFB9C1D2)      // --outline-strong (inputs, chips >= 3:1 vs surface)
-val LightScrim = Color(0x660B1220)              // --scrim rgba(11,18,32,.40)
+// --- Light Theme Base Tokens (§3.1 Obsidian & Ivory Private Banking) ---
+val LightBg = Color(0xFFF6F7F9)                 // --bg (crisp platinum off-white)
+val LightSurface = Color(0xFFFFFFFF)            // --surface (elevated cards)
+val LightSurface2 = Color(0xFFEEF1F5)           // --surface-2 (sunken track, input fill, progress track)
+val LightOutline = Color(0xFFE3E7EE)            // --outline (hairline dividers & card borders)
+val LightOutlineStrong = Color(0xFFC5CDD9)      // --outline-strong (inputs, chips >= 3:1 vs surface)
+val LightScrim = Color(0x660B0F19)              // --scrim rgba(11,15,25,.40)
 
-val LightText = Color(0xFF0B1220)               // --text (~18:1)
-val LightText2 = Color(0xFF3F4A5F)              // --text-2 (~8.9:1)
-val LightText3 = Color(0xFF5B667A)              // --text-3 (~5.8:1 — smallest allowed text color)
+val LightText = Color(0xFF0B0F19)               // --text (obsidian ink)
+val LightText2 = Color(0xFF475266)              // --text-2 (slate secondary)
+val LightText3 = Color(0xFF69758A)              // --text-3 (muted captions)
 
-val LightPrimary = Color(0xFF1E40AF)            // --primary (~8.7:1 on white)
+val LightPrimary = Color(0xFF0A4DA2)            // --primary (executive cobalt)
 val LightOnPrimary = Color(0xFFFFFFFF)          // --on-primary
-val LightPrimaryContainer = Color(0xFFE3EAFF)   // --primary-container
-val LightOnPrimaryContainer = Color(0xFF14246B) // --on-primary-container
+val LightPrimaryContainer = Color(0xFFE6F0FF)   // --primary-container
+val LightOnPrimaryContainer = Color(0xFF08326E) // --on-primary-container
 
-val LightIncome = Color(0xFF0B6E43)             // --income
-val LightIncomeContainer = Color(0xFFDDF5E8)    // --income-container
-val LightExpense = Color(0xFFB91C33)            // --expense
-val LightExpenseContainer = Color(0xFFFDE4E7)   // --expense-container
-val LightTransfer = Color(0xFF086A7D)           // --transfer
-val LightTransferContainer = Color(0xFFD9F3F8)  // --transfer-container
-val LightDebt = Color(0xFF9A5B00)               // --debt
-val LightDebtContainer = Color(0xFFFFF0D1)      // --debt-container
+val LightIncome = Color(0xFF057A55)             // --income (deep emerald)
+val LightIncomeContainer = Color(0xFFDDF7EC)    // --income-container
+val LightExpense = Color(0xFFC81E3A)            // --expense (refined crimson)
+val LightExpenseContainer = Color(0xFFFDE8EC)   // --expense-container
+val LightTransfer = Color(0xFF0E7490)           // --transfer (deep ocean cyan)
+val LightTransferContainer = Color(0xFFE0F5FA)  // --transfer-container
+val LightDebt = Color(0xFFB45309)               // --debt (warm sovereign amber)
+val LightDebtContainer = Color(0xFFFEF3C7)      // --debt-container
 
 val LightWarningContainer = Color(0xFFFFF4DA)   // --warning-container
 val LightOnWarning = Color(0xFF5C3700)          // --on-warning
 val LightWarningBorder = Color(0xFFF2D08A)      // --warning-border
-val LightDanger = Color(0xFFB91C33)             // --danger
-val LightFocusRing = Color(0xFF1E40AF)          // --focus-ring
+val LightDanger = Color(0xFFC81E3A)             // --danger
+val LightFocusRing = Color(0xFF0A4DA2)          // --focus-ring
 
-val LightHeroPrimaryStart = Color(0xFF1E3A8A)
-val LightHeroPrimaryEnd = Color(0xFF2748C7)
-val LightHeroSavingsStart = Color(0xFF0A5C63)
-val LightHeroSavingsEnd = Color(0xFF0B7A70)
+val LightHeroPrimaryStart = Color(0xFF0A1628)
+val LightHeroPrimaryEnd = Color(0xFF14356B)
+val LightHeroSavingsStart = Color(0xFF063B3A)
+val LightHeroSavingsEnd = Color(0xFF0D6B62)
 val LightOnHero = Color(0xFFFFFFFF)
 val LightOnHero2 = Color(0xD1FFFFFF)            // rgba(255,255,255,.82)
 val LightHeroGlass = Color(0x24FFFFFF)          // rgba(255,255,255,.14)
 val LightHeroGlassBorder = Color(0x33FFFFFF)    // rgba(255,255,255,.20)
 val LightShadowAmbient = Color(0x0F0F172A)
 val LightShadowSpot = Color(0x140F172A)
-val LightFabShadowColor = Color(0x591E40AF)
+val LightFabShadowColor = Color(0x590A4DA2)
 
-// --- Dark Theme Base Tokens (§3.2) ---
-val DarkBg = Color(0xFF0A0E17)                  // --bg (never #000)
-val DarkSurface = Color(0xFF121826)             // --surface
-val DarkSurface2 = Color(0xFF0E1320)            // --surface-2
-val DarkOutline = Color(0xFF243049)             // --outline
-val DarkOutlineStrong = Color(0xFF3A4764)       // --outline-strong
+// --- Dark Theme Base Tokens (§3.2 Obsidian & Cobalt Private Banking) ---
+val DarkBg = Color(0xFF090B0F)                  // --bg (obsidian midnight, never pure #000)
+val DarkSurface = Color(0xFF12161E)             // --surface
+val DarkSurface2 = Color(0xFF1A202C)            // --surface-2 (lifted inset tracks)
+val DarkOutline = Color(0xFF232B3A)             // --outline
+val DarkOutlineStrong = Color(0xFF354156)       // --outline-strong
 val DarkScrim = Color(0x99000000)               // --scrim rgba(0,0,0,.60)
 
-val DarkText = Color(0xFFEEF2FA)                // --text (~16:1)
-val DarkText2 = Color(0xFFB6C0D4)               // --text-2 (~10:1)
-val DarkText3 = Color(0xFF8C98B0)               // --text-3 (~6:1)
+val DarkText = Color(0xFFF5F7FA)                // --text
+val DarkText2 = Color(0xFFA9B4C7)               // --text-2
+val DarkText3 = Color(0xFF7D8A9F)               // --text-3
 
-val DarkPrimary = Color(0xFF8FA8FF)             // --primary (~7.8:1 on surface)
-val DarkOnPrimary = Color(0xFF0B1440)           // --on-primary
-val DarkPrimaryContainer = Color(0xFF1B2A63)    // --primary-container
-val DarkOnPrimaryContainer = Color(0xFFD6E0FF)  // --on-primary-container
+val DarkPrimary = Color(0xFF5EA0FF)             // --primary (executive electric blue)
+val DarkOnPrimary = Color(0xFF061630)           // --on-primary
+val DarkPrimaryContainer = Color(0xFF162744)    // --primary-container
+val DarkOnPrimaryContainer = Color(0xFFD6E7FF)  // --on-primary-container
 
-val DarkIncome = Color(0xFF3DD68C)              // --income
-val DarkIncomeContainer = Color(0xFF0F3324)     // --income-container
-val DarkExpense = Color(0xFFFF7A88)             // --expense
-val DarkExpenseContainer = Color(0xFF3D1620)    // --expense-container
-val DarkTransfer = Color(0xFF4CCBE0)            // --transfer
-val DarkTransferContainer = Color(0xFF0D3440)   // --transfer-container
-val DarkDebt = Color(0xFFFFB84D)                // --debt
-val DarkDebtContainer = Color(0xFF3A2A0A)       // --debt-container
+val DarkIncome = Color(0xFF34D399)              // --income (luminous emerald)
+val DarkIncomeContainer = Color(0xFF0B2C22)     // --income-container
+val DarkExpense = Color(0xFFFF6B7A)             // --expense (crisp rose-crimson)
+val DarkExpenseContainer = Color(0xFF35141C)    // --expense-container
+val DarkTransfer = Color(0xFF38BDF8)            // --transfer
+val DarkTransferContainer = Color(0xFF0D2838)   // --transfer-container
+val DarkDebt = Color(0xFFFBBF24)                // --debt
+val DarkDebtContainer = Color(0xFF33250A)       // --debt-container
 
 val DarkWarningContainer = Color(0xFF2E2208)    // --warning-container
 val DarkOnWarning = Color(0xFFFFD28A)           // --on-warning
 val DarkWarningBorder = Color(0xFF5A4414)       // --warning-border
-val DarkDanger = Color(0xFFFF7A88)              // --danger
-val DarkFocusRing = Color(0xFF8FA8FF)           // --focus-ring
+val DarkDanger = Color(0xFFFF6B7A)              // --danger
+val DarkFocusRing = Color(0xFF5EA0FF)           // --focus-ring
 
-val DarkHeroPrimaryStart = Color(0xFF16235A)
-val DarkHeroPrimaryEnd = Color(0xFF22337F)
-val DarkHeroSavingsStart = Color(0xFF0B3F45)
-val DarkHeroSavingsEnd = Color(0xFF0E5A55)
+val DarkHeroPrimaryStart = Color(0xFF111827)
+val DarkHeroPrimaryEnd = Color(0xFF1B3358)
+val DarkHeroSavingsStart = Color(0xFF092A2A)
+val DarkHeroSavingsEnd = Color(0xFF0F4C47)
 val DarkOnHero = Color(0xFFFFFFFF)
 val DarkOnHero2 = Color(0xCCFFFFFF)             // rgba(255,255,255,.80)
-val DarkHeroGlass = Color(0x14FFFFFF)           // rgba(255,255,255,.08)
-val DarkHeroGlassBorder = Color(0x24FFFFFF)     // rgba(255,255,255,.14)
+val DarkHeroGlass = Color(0x18FFFFFF)           // rgba(255,255,255,.09)
+val DarkHeroGlassBorder = Color(0x28FFFFFF)     // rgba(255,255,255,.16)
 val DarkShadowAmbient = Color(0x80000000)
 val DarkShadowSpot = Color(0x80000000)
 val DarkFabShadowColor = Color(0x80000000)
@@ -121,9 +121,9 @@ val TransitVioletLight = Color(0xFF6D28D9)
 val TransitVioletDark = Color(0xFFA78BFA)
 
 // --- Brand Emblem Tokens (Geometric Folded-Pocket Mark) ---
-val BrandEmblemStart = Color(0xFF1E3A8A)
-val BrandEmblemMid = Color(0xFF1E40AF)
-val BrandEmblemEnd = Color(0xFF2748C7)
+val BrandEmblemStart = Color(0xFF0A1628)
+val BrandEmblemMid = Color(0xFF0A4DA2)
+val BrandEmblemEnd = Color(0xFF2563EB)
 val BrandEmblemFlapStart = Color(0xFFBFDBFE)
 val BrandEmblemFlapEnd = Color(0xFF93C5FD)
 val BrandEmblemDotStart = Color(0xFF4ADE80)
@@ -275,7 +275,7 @@ val LightPocketExtendedColors = PocketExtendedColors(
     walletOthers = WalletOthersLight,
     walletContainerAlpha = 0.14f,
     transitViolet = TransitVioletLight,
-    cardShadowElevation = androidx.compose.ui.unit.Dp(3f),
+    cardShadowElevation = androidx.compose.ui.unit.Dp(4f),
     sheetShadowElevation = androidx.compose.ui.unit.Dp(8f),
     fabShadowElevation = androidx.compose.ui.unit.Dp(10f),
     shadowAmbient = LightShadowAmbient,

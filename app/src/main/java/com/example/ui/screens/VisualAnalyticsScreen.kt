@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +45,7 @@ import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -71,6 +74,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -96,6 +100,7 @@ import com.example.ui.components.pocketIconForKey
 import com.example.ui.theme.PocketThemeTokens
 import com.example.ui.theme.formatTakaAnnotated
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
@@ -160,15 +165,21 @@ fun VisualAnalyticsScreen(
     val topSpendingPlace = summary.topSpendingCategory
     val hasScopedTxs = (summary.cashflow.incomeCount + summary.cashflow.expenseCount) > 0
 
-    // Interactive chart & explorer states
+    // Interactive chart, weekday, & explorer states
     var trajectoryMode by remember { mutableStateOf("Wave") }
     var selectedDayIndex by remember(deep.dailySeries) {
         mutableIntStateOf((deep.dailySeries.size - 1).coerceAtLeast(0))
+    }
+    var inspectedWeekdayDow by remember(deep.peakWeekday) {
+        mutableIntStateOf(deep.peakWeekday?.calendarDayOfWeek ?: Calendar.WEDNESDAY)
     }
     var explorerQuery by remember { mutableStateOf("") }
     var explorerType by remember { mutableStateOf("All") } // All, Earned, Spent, Transfer, People
     var explorerWallet by remember { mutableStateOf("All") }
     var explorerCategory by remember { mutableStateOf("All") }
+    var explorerDateIso by remember { mutableStateOf<String?>(null) }
+    var explorerWeekday by remember { mutableStateOf<Int?>(null) }
+    var explorerSort by remember { mutableStateOf("Newest") } // Newest | Highest | Oldest
     var pendingSoftDeleteTx by remember { mutableStateOf<TransactionEntity?>(null) }
 
     val donutColors = remember(ext) {
@@ -184,17 +195,27 @@ fun VisualAnalyticsScreen(
         )
     }
 
+    val isoFormatter = remember {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = PocketLedgerCalculator.DHAKA_TIME_ZONE
+        }
+    }
+
     val filteredExplorerTxs = remember(
         deep.scopedTransactions,
         explorerQuery,
         explorerType,
         explorerWallet,
-        explorerCategory
+        explorerCategory,
+        explorerDateIso,
+        explorerWeekday,
+        explorerSort
     ) {
         if (explorerType == "People") emptyList()
         else {
             val q = explorerQuery.trim().lowercase(Locale.US)
-            deep.scopedTransactions.filter { tx ->
+            val dowCal = Calendar.getInstance(PocketLedgerCalculator.DHAKA_TIME_ZONE)
+            val matches = deep.scopedTransactions.filter { tx ->
                 val matchType = when (explorerType) {
                     "Earned" -> tx.type == "income"
                     "Spent" -> tx.type == "expense"
@@ -208,7 +229,15 @@ fun VisualAnalyticsScreen(
                     tx.toWalletName.equals(explorerWallet, ignoreCase = true)
                 val matchCategory = explorerCategory == "All" ||
                     tx.category.equals(explorerCategory, ignoreCase = true)
+                val matchDate = explorerDateIso == null ||
+                    isoFormatter.format(Date(tx.timestampMillis)) == explorerDateIso
+                val matchWeekday = explorerWeekday == null || run {
+                    dowCal.timeInMillis = tx.timestampMillis
+                    dowCal.get(Calendar.DAY_OF_WEEK) == explorerWeekday
+                }
+                val cleanTitle = PocketLedgerCalculator.formatCleanTransportTitle(tx).lowercase(Locale.US)
                 val matchQuery = q.isEmpty() ||
+                    cleanTitle.contains(q) ||
                     tx.displayPrimaryTitle().lowercase(Locale.US).contains(q) ||
                     tx.title.lowercase(Locale.US).contains(q) ||
                     tx.note.lowercase(Locale.US).contains(q) ||
@@ -217,7 +246,12 @@ fun VisualAnalyticsScreen(
                     tx.dateGroupLabel.lowercase(Locale.US).contains(q) ||
                     tx.tagsCsv.lowercase(Locale.US).contains(q) ||
                     abs(tx.amount).toInt().toString().contains(q)
-                matchType && matchWallet && matchCategory && matchQuery
+                matchType && matchWallet && matchCategory && matchDate && matchWeekday && matchQuery
+            }
+            when (explorerSort) {
+                "Highest" -> matches.sortedByDescending { abs(it.amount) }
+                "Oldest" -> matches.sortedWith(compareBy<TransactionEntity> { it.timestampMillis }.thenBy { it.id })
+                else -> matches.sortedWith(compareByDescending<TransactionEntity> { it.timestampMillis }.thenByDescending { it.id })
             }
         }
     }
@@ -227,13 +261,20 @@ fun VisualAnalyticsScreen(
         explorerQuery,
         explorerType,
         explorerWallet,
-        explorerCategory
+        explorerCategory,
+        explorerDateIso,
+        explorerWeekday,
+        explorerSort
     ) {
-        if (explorerCategory != "All" || (explorerType != "All" && explorerType != "People")) {
+        if (explorerCategory != "All" ||
+            explorerDateIso != null ||
+            explorerWeekday != null ||
+            (explorerType != "All" && explorerType != "People")
+        ) {
             emptyList()
         } else {
             val q = explorerQuery.trim().lowercase(Locale.US)
-            deep.scopedPeopleItems.filter { item ->
+            val matches = deep.scopedPeopleItems.filter { item ->
                 val matchWallet = explorerWallet == "All" ||
                     item.entry.originWalletId.equals(explorerWallet, ignoreCase = true) ||
                     item.entry.originWalletName.equals(explorerWallet, ignoreCase = true)
@@ -244,12 +285,17 @@ fun VisualAnalyticsScreen(
                     item.entry.principalAmount.toInt().toString().contains(q)
                 matchWallet && matchQuery
             }
+            when (explorerSort) {
+                "Highest" -> matches.sortedByDescending { it.remainingAmount }
+                "Oldest" -> matches.sortedBy { it.entry.timestampMillis }
+                else -> matches.sortedByDescending { it.entry.timestampMillis }
+            }
         }
     }
 
     pendingSoftDeleteTx?.let { tx ->
         SoftDeleteTwoStepModal(
-            itemLabel = tx.displayPrimaryTitle(),
+            itemLabel = PocketLedgerCalculator.formatCleanTransportTitle(tx),
             impactNote = if (tx.type == "transfer" && tx.toWalletName.isNotBlank()) {
                 "Transfer (${tx.walletName} → ${tx.toWalletName}) will be safely reversed on both wallets."
             } else {
@@ -281,7 +327,7 @@ fun VisualAnalyticsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(layout.sectionSpacing)
         ) {
-            // 1. Period Segmented Toggle
+            // 1. Period Segmented Control + Executive Cashflow Hero Card
             item {
                 val displayPeriod = if (state.analyticsPeriod == "Q3") "90 Days" else state.analyticsPeriod
                 PocketSegmentedControl(
@@ -292,7 +338,6 @@ fun VisualAnalyticsScreen(
                 )
             }
 
-            // 1b. Hero Cashflow Summary
             item {
                 val displayPeriod = if (state.analyticsPeriod == "Q3") "90 Days" else state.analyticsPeriod
                 val periodTag = if (str.isBangla) str.displayPeriod(displayPeriod) else displayPeriod.uppercase(Locale.US)
@@ -347,7 +392,66 @@ fun VisualAnalyticsScreen(
                 }
             }
 
-            // 2. Financial Health Index Gauge + 3 Stacked Live KPI Rows
+            // 2. Algorithmic Smart Financial Signals
+            if (deep.insights.isNotEmpty()) {
+                item {
+                    PocketCard(cornerRadius = layout.rLg, modifier = Modifier.testTag("analytics_signals_card")) {
+                        Text("SMART FINANCIAL SIGNALS", style = type.eyebrow, color = ext.primary)
+                        Spacer(Modifier.height(2.dp))
+                        Text("Algorithmic Money Flow Pulse", style = type.titleLg, color = ext.text)
+                        Spacer(Modifier.height(layout.sp12))
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            deep.insights.forEach { sig ->
+                                val dotColor = when (sig.tone) {
+                                    "positive" -> ext.income
+                                    "warning" -> ext.expense
+                                    else -> ext.primary
+                                }
+                                val pillBg = when (sig.tone) {
+                                    "positive" -> ext.incomeContainer.copy(alpha = 0.45f)
+                                    "warning" -> ext.expenseContainer.copy(alpha = 0.45f)
+                                    else -> ext.surface2
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(layout.rMd),
+                                    color = pillBg,
+                                    border = BorderStroke(1.dp, ext.outline),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.Top,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(top = 5.dp)
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(dotColor)
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = sig.title,
+                                                style = type.label.copy(fontWeight = FontWeight.Bold),
+                                                color = ext.text
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = formatTakaAnnotated(sig.detail, FontWeight.SemiBold),
+                                                style = type.caption,
+                                                color = ext.text2
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Financial Health Index Gauge (270-degree Sweep + 3 Structured Metric Strips)
             item {
                 PocketCard(cornerRadius = layout.rLg, modifier = Modifier.testTag("analytics_health_card")) {
                     Row(
@@ -367,23 +471,26 @@ fun VisualAnalyticsScreen(
                             )
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text("FINANCIAL HEALTH INDEX", style = type.eyebrow, color = ext.text3)
-                                Text("Score & Liquidity Pace", style = type.titleLg, color = ext.text)
+                                Text("HEALTH INDEX", style = type.eyebrow, color = ext.text3)
+                                Text("Financial Health Score", style = type.titleLg, color = ext.text)
                             }
                         }
                         Surface(
                             shape = CircleShape,
-                            color = if (healthScore >= 60) ext.incomeContainer else ext.surface2
+                            color = if (healthScore >= 60) ext.incomeContainer else ext.surface2,
+                            border = BorderStroke(1.dp, if (healthScore >= 60) ext.income.copy(alpha = 0.25f) else ext.outline)
                         ) {
                             Text(
                                 text = when {
                                     healthScore == 0 -> "READY"
-                                    healthScore >= 75 -> "STRONG"
-                                    healthScore >= 45 -> "STEADY"
-                                    else -> "WATCH"
+                                    healthScore >= 75 -> "HEALTHY FLOW"
+                                    healthScore >= 45 -> "STEADY FLOW"
+                                    else -> "DEFICIT WATCH"
                                 },
                                 style = type.caption.copy(fontWeight = FontWeight.Bold),
-                                color = if (healthScore >= 60) ext.income else ext.text3,
+                                color = if (healthScore >= 60) ext.income else ext.text2,
+                                maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -393,8 +500,8 @@ fun VisualAnalyticsScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(132.dp),
-                        contentAlignment = Alignment.BottomCenter
+                            .height(176.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         val trackColor = ext.surface2
                         val gaugeColor = when {
@@ -402,69 +509,68 @@ fun VisualAnalyticsScreen(
                             healthScore >= 40 -> ext.debt
                             else -> ext.primary
                         }
-                        Canvas(modifier = Modifier.size(214.dp, 120.dp)) {
-                            val stroke = 18.dp.toPx()
-                            val arcSize = Size(size.width - stroke, size.width - stroke)
-                            val topLeft = Offset(stroke / 2f, stroke / 2f)
+                        Canvas(modifier = Modifier.size(164.dp)) {
+                            val stroke = 16.dp.toPx()
+                            val inset = stroke / 2f
+                            val arcSize = Size(size.width - stroke, size.height - stroke)
                             drawArc(
                                 color = trackColor,
-                                startAngle = 180f,
-                                sweepAngle = 180f,
+                                startAngle = 135f,
+                                sweepAngle = 270f,
                                 useCenter = false,
-                                topLeft = topLeft,
+                                topLeft = Offset(inset, inset),
                                 size = arcSize,
                                 style = Stroke(width = stroke, cap = StrokeCap.Round)
                             )
                             drawArc(
                                 color = gaugeColor,
-                                startAngle = 180f,
-                                sweepAngle = 180f * (healthScore / 100f).coerceIn(0.04f, 1f),
+                                startAngle = 135f,
+                                sweepAngle = 270f * (healthScore / 100f).coerceIn(0.03f, 1f),
                                 useCenter = false,
-                                topLeft = topLeft,
+                                topLeft = Offset(inset, inset),
                                 size = arcSize,
                                 style = Stroke(width = stroke, cap = StrokeCap.Round)
                             )
                         }
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(bottom = 6.dp)
-                        ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = "$healthScore / 100",
-                                style = type.headline,
+                                style = type.headline.copy(fontWeight = FontWeight.Bold),
                                 color = ext.text
                             )
                             Text(
-                                text = if (!hasScopedTxs) "Awaiting entries" else "$savingsRate% Net Retained",
+                                text = if (!hasScopedTxs) "Awaiting activity"
+                                else if (deep.runwayDays != null) "~${deep.runwayDays}d cash runway"
+                                else "$savingsRate% Net Retained",
                                 style = type.caption,
                                 color = ext.text3
                             )
                         }
                     }
 
-                    Spacer(Modifier.height(layout.sp12))
+                    Spacer(Modifier.height(8.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         AnalyticsMetricStrip(
                             label = "Safe to Spend / Day",
-                            subtitle = "$remainingDaysInMonth days left in month",
-                            value = "${BdtFormatter.formatWhole(safeToSpendPerDay, masked)}/d",
+                            subtitle = "For remaining $remainingDaysInMonth days in month",
+                            value = "${BdtFormatter.formatWhole(safeToSpendPerDay, masked)}/day",
                             valueColor = ext.primary
                         )
-                        val targetLabel = if (monthlyEarnTarget > 0.0) {
+                        val targetSubtitle = if (monthlyEarnTarget > 0.0) {
                             val scopedTarget = when (state.analyticsPeriod) {
                                 "90 Days", "Q3" -> monthlyEarnTarget * 3.0
                                 "Year" -> monthlyEarnTarget * 12.0
                                 else -> monthlyEarnTarget
                             }
                             val rem = (scopedTarget - totalIn).coerceAtLeast(0.0)
-                            if (rem <= 0.0) "Target reached (+${BdtFormatter.formatWhole(totalIn - scopedTarget, masked)})"
+                            if (rem <= 0.0) "Target achieved (+${BdtFormatter.formatWhole(totalIn - scopedTarget, masked)})"
                             else "Remaining ${BdtFormatter.formatWhole(rem, masked)} of ${BdtFormatter.formatWhole(scopedTarget, masked)}"
                         } else {
                             "Tap to set monthly earning target"
                         }
                         AnalyticsMetricStrip(
                             label = "Monthly Earning Target",
-                            subtitle = targetLabel,
+                            subtitle = targetSubtitle,
                             value = if (earnTargetPct != null) "$earnTargetPct%" else "Set +",
                             valueColor = if ((earnTargetPct ?: 0) >= 100) ext.income else ext.debt,
                             onClick = onOpenEarningTarget,
@@ -472,7 +578,8 @@ fun VisualAnalyticsScreen(
                         )
                         AnalyticsMetricStrip(
                             label = "Net Cash Flow",
-                            subtitle = "${summary.cashflow.incomeCount} in • ${summary.cashflow.expenseCount} out",
+                            subtitle = if (net >= 0.0) "Healthy surplus (${summary.cashflow.incomeCount} in • ${summary.cashflow.expenseCount} out)"
+                            else "Deficit watch (${summary.cashflow.incomeCount} in • ${summary.cashflow.expenseCount} out)",
                             value = BdtFormatter.formatSignedWhole(net, masked),
                             valueColor = if (net >= 0.0) ext.income else ext.expense
                         )
@@ -480,7 +587,7 @@ fun VisualAnalyticsScreen(
                 }
             }
 
-            // 3. 2x2 Deep KPI Grid (Top Earning / Top Spending / Savings Rate / Daily Burn + Commute)
+            // 4. 2x2 Deep KPI Bento Grid
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(layout.cardGap)) {
                     Row(
@@ -607,7 +714,7 @@ fun VisualAnalyticsScreen(
                                 color = if (savingsRate > 0) ext.income else ext.text
                             )
                             Text(
-                                text = formatTakaAnnotated("Net ${BdtFormatter.formatSignedWhole(net, masked)}", FontWeight.Medium),
+                                text = formatTakaAnnotated("Of period income", FontWeight.Medium),
                                 style = type.caption,
                                 color = ext.text2,
                                 maxLines = 1,
@@ -645,7 +752,7 @@ fun VisualAnalyticsScreen(
                 }
             }
 
-            // 4. Cash Flow Trajectory (Wave | Bars toggle + Tap-to-Inspect Day Banner)
+            // 5. Interactive Cash Flow Trajectory (Touch & Drag Wave | Bars + Filter Day)
             item {
                 PocketCard(cornerRadius = layout.rLg, modifier = Modifier.testTag("analytics_trajectory_card")) {
                     Row(
@@ -666,7 +773,7 @@ fun VisualAnalyticsScreen(
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text("CASH FLOW TRAJECTORY", style = type.eyebrow, color = ext.text3)
-                                Text("Tap a day to inspect", style = type.title, color = ext.text)
+                                Text("Tap or drag chart to inspect", style = type.title, color = ext.text)
                             }
                         }
                         Surface(
@@ -698,10 +805,12 @@ fun VisualAnalyticsScreen(
 
                     Spacer(Modifier.height(layout.sp12))
                     if (deep.dailySeries.isEmpty()) {
-                        EmptyInsightBox("Log entries across days to plot cash flow wave & bars.")
+                        EmptyInsightBox("Log entries across days to plot continuous cash flow wave & bars.")
                     } else {
                         val safeIdx = selectedDayIndex.coerceIn(0, deep.dailySeries.lastIndex)
                         val activePoint = deep.dailySeries[safeIdx]
+                        val isDayFiltered = explorerDateIso == activePoint.isoDate
+
                         Surface(
                             shape = RoundedCornerShape(layout.rMd),
                             color = ext.surface2,
@@ -720,17 +829,38 @@ fun VisualAnalyticsScreen(
                                     style = type.title.copy(fontWeight = FontWeight.Bold),
                                     color = ext.text
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Text(
                                         text = formatTakaAnnotated("In: +${BdtFormatter.formatWhole(activePoint.earned, masked)}", FontWeight.Bold),
-                                        style = type.label,
+                                        style = type.caption,
                                         color = ext.income
                                     )
                                     Text(
                                         text = formatTakaAnnotated("Out: \u2212${BdtFormatter.formatWhole(activePoint.spent, masked)}", FontWeight.Bold),
-                                        style = type.label,
+                                        style = type.caption,
                                         color = ext.expense
                                     )
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (isDayFiltered) ext.primary else ext.primaryContainer,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .clickable {
+                                                explorerDateIso = if (isDayFiltered) null else activePoint.isoDate
+                                            }
+                                    ) {
+                                        Text(
+                                            text = if (isDayFiltered) "Clear" else "Filter Day",
+                                            style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                                            color = if (isDayFiltered) ext.onPrimary else ext.onPrimaryContainer,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -740,24 +870,25 @@ fun VisualAnalyticsScreen(
                             CashflowWaveChart(
                                 series = deep.dailySeries,
                                 selectedIndex = safeIdx,
+                                onSelectIndex = { idx -> selectedDayIndex = idx },
                                 incomeColor = ext.income,
                                 expenseColor = ext.expense,
                                 gridColor = ext.outline,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(144.dp)
+                                    .height(152.dp)
                             )
                         } else {
                             val maxVal = deep.dailySeries.maxOfOrNull { maxOf(it.earned, it.spent) }?.coerceAtLeast(1.0) ?: 1.0
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(144.dp)
+                                    .height(152.dp)
                                     .padding(top = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 verticalAlignment = Alignment.Bottom
                             ) {
-                                val shownBars = deep.dailySeries.takeLast(12)
+                                val shownBars = deep.dailySeries.takeLast(14)
                                 val baseIdx = (deep.dailySeries.size - shownBars.size).coerceAtLeast(0)
                                 shownBars.forEachIndexed { localIdx, point ->
                                     val globalIdx = baseIdx + localIdx
@@ -822,7 +953,7 @@ fun VisualAnalyticsScreen(
                 }
             }
 
-            // 5. Spending Category Donut Breakdown + Interactive Category Chips
+            // 6. Spending Category Donut Breakdown (Side-by-Side Structured Layout)
             item {
                 PocketCard(cornerRadius = layout.rLg, modifier = Modifier.testTag("analytics_donut_card")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -835,7 +966,7 @@ fun VisualAnalyticsScreen(
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text("SPENDING CATEGORY DONUT", style = type.eyebrow, color = ext.text3)
-                            Text("Tap any slice or pill to filter Activity", style = type.title, color = ext.text)
+                            Text("Tap any category to filter Activity", style = type.title, color = ext.text)
                         }
                     }
 
@@ -843,90 +974,362 @@ fun VisualAnalyticsScreen(
                     if (deep.allExpenseCategories.isEmpty() || totalOut <= 0.0) {
                         EmptyInsightBox("No expenses recorded in this period.")
                     } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(188.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val ringTrack = ext.surface2
-                            Canvas(modifier = Modifier.size(172.dp)) {
-                                val strokeWidth = 28.dp.toPx()
-                                val inset = strokeWidth / 2f
-                                val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-                                drawArc(
-                                    color = ringTrack,
-                                    startAngle = 0f,
-                                    sweepAngle = 360f,
-                                    useCenter = false,
-                                    topLeft = Offset(inset, inset),
-                                    size = arcSize,
-                                    style = Stroke(width = strokeWidth)
-                                )
-                                var startAngle = -90f
-                                deep.allExpenseCategories.forEachIndexed { idx, entry ->
-                                    val sweep = ((entry.value / totalOut) * 360.0).toFloat().coerceAtLeast(2f)
-                                    val isDimmed = explorerCategory != "All" && !explorerCategory.equals(entry.key, true)
-                                    val baseColor = donutColors[idx % donutColors.size]
+                        val donutView: @Composable (Modifier) -> Unit = { boxMod ->
+                            Box(
+                                modifier = boxMod.size(144.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val ringTrack = ext.surface2
+                                Canvas(modifier = Modifier.size(140.dp)) {
+                                    val strokeWidth = 22.dp.toPx()
+                                    val inset = strokeWidth / 2f
+                                    val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
                                     drawArc(
-                                        color = if (isDimmed) baseColor.copy(alpha = 0.25f) else baseColor,
-                                        startAngle = startAngle,
-                                        sweepAngle = (sweep - 2f).coerceAtLeast(1.5f),
+                                        color = ringTrack,
+                                        startAngle = 0f,
+                                        sweepAngle = 360f,
                                         useCenter = false,
                                         topLeft = Offset(inset, inset),
                                         size = arcSize,
-                                        style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
+                                        style = Stroke(width = strokeWidth)
                                     )
-                                    startAngle += sweep
+                                    var startAngle = -90f
+                                    deep.allExpenseCategories.forEachIndexed { idx, entry ->
+                                        val sweep = ((entry.value / totalOut) * 360.0).toFloat().coerceAtLeast(2f)
+                                        val isDimmed = explorerCategory != "All" && !explorerCategory.equals(entry.key, true)
+                                        val baseColor = donutColors[idx % donutColors.size]
+                                        drawArc(
+                                            color = if (isDimmed) baseColor.copy(alpha = 0.22f) else baseColor,
+                                            startAngle = startAngle,
+                                            sweepAngle = (sweep - 2f).coerceAtLeast(1.5f),
+                                            useCenter = false,
+                                            topLeft = Offset(inset, inset),
+                                            size = arcSize,
+                                            style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
+                                        )
+                                        startAngle += sweep
+                                    }
                                 }
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("TOTAL SPENT", style = type.caption, color = ext.text3)
-                                Text(
-                                    text = formatTakaAnnotated(BdtFormatter.formatWhole(totalOut, masked), FontWeight.Bold),
-                                    style = type.titleLg,
-                                    color = ext.text
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("TOTAL SPENT", style = type.caption, color = ext.text3)
+                                    Text(
+                                        text = formatTakaAnnotated(BdtFormatter.formatWhole(totalOut, masked), FontWeight.Bold),
+                                        style = type.title,
+                                        color = ext.text
+                                    )
+                                }
                             }
                         }
 
-                        Spacer(Modifier.height(layout.sp12))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        val legendView: @Composable (Modifier) -> Unit = { colMod ->
+                            Column(
+                                modifier = colMod,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                deep.allExpenseCategories.forEachIndexed { idx, (cat, sum) ->
+                                    val pct = ((sum / totalOut) * 100.0).roundToInt().coerceIn(0, 100)
+                                    val dotColor = donutColors[idx % donutColors.size]
+                                    val isSel = explorerCategory.equals(cat, ignoreCase = true)
+                                    Surface(
+                                        shape = RoundedCornerShape(layout.rMd),
+                                        color = if (isSel) ext.primaryContainer else ext.surface2,
+                                        border = BorderStroke(1.dp, if (isSel) ext.primary else ext.outline),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(layout.rMd))
+                                            .clickable {
+                                                explorerCategory = if (isSel) "All" else cat
+                                                explorerType = "Spent"
+                                            }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
+                                                Text(
+                                                    text = "$cat ($pct%)",
+                                                    style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = if (isSel) ext.onPrimaryContainer else ext.text,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = formatTakaAnnotated(BdtFormatter.formatWhole(sum, masked), FontWeight.Bold),
+                                                style = type.caption.copy(fontWeight = FontWeight.Bold),
+                                                color = if (isSel) ext.onPrimaryContainer else ext.text2,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (layout.isSmallPhone) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                donutView(Modifier)
+                                legendView(Modifier.fillMaxWidth())
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                donutView(Modifier)
+                                legendView(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 7. Algorithmic Money Flow: Where Money Is Now + Channels + Deduplicated Places/Purposes
+            item {
+                PocketCard(cornerRadius = layout.rLg, modifier = Modifier.testTag("analytics_money_paths_card")) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PocketIconWell(
+                            icon = Icons.Rounded.AccountBalanceWallet,
+                            contentDescription = null,
+                            tint = ext.transfer,
+                            containerColor = ext.transferContainer
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("WHERE MONEY LIVES & FLOWS", style = type.eyebrow, color = ext.text3)
+                            Text("Wallets, Channels & Specific Purposes", style = type.title, color = ext.text)
+                        }
+                    }
+
+                    // Block A: Live Wallet Balances ("WHERE YOUR MONEY IS NOW")
+                    Spacer(Modifier.height(layout.sp16))
+                    Text("WHERE YOUR MONEY IS NOW (LIVE WALLETS)", style = type.eyebrow, color = ext.primary)
+                    Spacer(Modifier.height(8.dp))
+                    val positiveHoldings = deep.walletHoldings.filter { it.currentBalance > 0.0 }
+                    if (positiveHoldings.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(10.dp)
+                                .clip(CircleShape)
+                                .background(ext.surface2),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            deep.allExpenseCategories.forEachIndexed { idx, (cat, sum) ->
-                                val pct = ((sum / totalOut) * 100.0).roundToInt().coerceIn(0, 100)
-                                val dotColor = donutColors[idx % donutColors.size]
-                                val isSel = explorerCategory.equals(cat, ignoreCase = true)
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (isSel) ext.primaryContainer else ext.surface2,
-                                    border = BorderStroke(1.dp, if (isSel) ext.primary else ext.outline),
+                            positiveHoldings.forEach { wh ->
+                                Box(
                                     modifier = Modifier
-                                        .clip(CircleShape)
+                                        .weight(wh.currentBalance.toFloat().coerceAtLeast(1f))
+                                        .fillMaxHeight()
+                                        .background(resolveWalletAccentColor(wh.walletId))
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        deep.walletHoldings.chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                pair.forEach { wh ->
+                                    val wColor = resolveWalletAccentColor(wh.walletId)
+                                    val isSel = explorerWallet.equals(wh.walletId, ignoreCase = true)
+                                    Surface(
+                                        shape = RoundedCornerShape(layout.rMd),
+                                        color = if (isSel) ext.primaryContainer else ext.surface2,
+                                        border = BorderStroke(1.dp, if (isSel) ext.primary else ext.outline),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(layout.rMd))
+                                            .clickable {
+                                                explorerWallet = if (isSel) "All" else wh.walletId
+                                            }
+                                    ) {
+                                        Column(modifier = Modifier.padding(10.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Box(Modifier.size(8.dp).clip(CircleShape).background(wColor))
+                                                    Text(
+                                                        text = wh.walletName,
+                                                        style = type.label.copy(fontWeight = FontWeight.SemiBold),
+                                                        color = if (isSel) ext.onPrimaryContainer else ext.text,
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                                Text(
+                                                    text = "${wh.balanceSharePct}%",
+                                                    style = type.caption,
+                                                    color = ext.text3
+                                                )
+                                            }
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(
+                                                text = formatTakaAnnotated(BdtFormatter.formatWhole(wh.currentBalance, masked), FontWeight.Bold),
+                                                style = type.title.copy(fontWeight = FontWeight.Bold),
+                                                color = if (wh.currentBalance < 0.0) ext.expense else ext.text,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = formatTakaAnnotated(
+                                                    "+${BdtFormatter.formatWhole(wh.periodInflow, masked)} / \u2212${BdtFormatter.formatWhole(wh.periodOutflow, masked)}",
+                                                    FontWeight.Medium
+                                                ),
+                                                style = type.caption,
+                                                color = ext.text3,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+
+                    // Block B: Payment & Receiving Channels
+                    Spacer(Modifier.height(layout.sp16))
+                    HorizontalDivider(color = ext.outline)
+                    Spacer(Modifier.height(layout.sp12))
+                    Text("MOST MONEY GOING THROUGH (PAYMENT METHODS)", style = type.eyebrow, color = ext.expense)
+                    Spacer(Modifier.height(8.dp))
+                    val displayOutgoingHoldings = deep.walletHoldings.filter {
+                        it.walletId in PocketTaxonomy.coreActiveWalletIds || it.outflowTxCount > 0 || it.periodOutflow > 0.0
+                    }
+                    if (displayOutgoingHoldings.all { it.outflowTxCount == 0 }) {
+                        EmptyInsightBox("No outgoing wallet spend in this period.")
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            displayOutgoingHoldings.sortedByDescending { it.periodOutflow }.forEach { wh ->
+                                AnalyticsProgressRow(
+                                    label = "${wh.walletName} (${wh.outflowTxCount} tx • ${wh.outflowSharePct}%)",
+                                    amountText = BdtFormatter.formatWhole(wh.periodOutflow, masked),
+                                    amountColor = if (wh.periodOutflow > 0.0) ext.expense else ext.text3,
+                                    fraction = (wh.outflowSharePct / 100f).coerceIn(0f, 1f),
+                                    barColor = resolveWalletAccentColor(wh.walletId),
+                                    onClick = {
+                                        explorerWallet = wh.walletId
+                                        explorerType = "Spent"
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(layout.sp16))
+                    Text("MOST MONEY EARNING THROUGH (RECEIVING ACCOUNTS)", style = type.eyebrow, color = ext.income)
+                    Spacer(Modifier.height(8.dp))
+                    if (deep.incomingByWallet.isEmpty()) {
+                        EmptyInsightBox("No incoming wallet deposits in this period.")
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            deep.incomingByWallet.forEach { wf ->
+                                AnalyticsProgressRow(
+                                    label = "${wf.walletName} (${wf.txCount} tx • ${wf.sharePct}%)",
+                                    amountText = "+${BdtFormatter.formatWhole(wf.amount, masked)}",
+                                    amountColor = ext.income,
+                                    fraction = (wf.sharePct / 100f).coerceIn(0f, 1f),
+                                    barColor = resolveWalletAccentColor(wf.walletId),
+                                    onClick = {
+                                        explorerWallet = wf.walletId
+                                        explorerType = "Earned"
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    // Block C: Deduplicated Specific Places, Notes & Purposes (Income + Expense)
+                    Spacer(Modifier.height(layout.sp16))
+                    HorizontalDivider(color = ext.outline)
+                    Spacer(Modifier.height(layout.sp12))
+                    Text("TOP SPECIFIC PLACES, NOTES & PURPOSES", style = type.eyebrow, color = ext.primary)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Recurring generic transport entries are merged into one summary; tap any row to inspect",
+                        style = type.caption,
+                        color = ext.text3
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    if (deep.topPurposes.isEmpty()) {
+                        EmptyInsightBox("Add entries with notes or categories to highlight top earning & spending sources.")
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            deep.topPurposes.forEach { item ->
+                                val amtColor = if (item.isIncome) ext.income else ext.expense
+                                val amtText = if (item.isIncome) "+${BdtFormatter.formatWhole(item.amount, masked)}"
+                                else "\u2212${BdtFormatter.formatWhole(item.amount, masked)}"
+                                Surface(
+                                    shape = RoundedCornerShape(layout.rMd),
+                                    color = ext.surface2,
+                                    border = BorderStroke(1.dp, ext.outline),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(layout.rMd))
                                         .clickable {
-                                            explorerCategory = if (isSel) "All" else cat
-                                            explorerType = "Spent"
+                                            if (item.isConsolidatedTransport) {
+                                                explorerCategory = "Transport"
+                                                explorerType = "Spent"
+                                                explorerQuery = ""
+                                            } else {
+                                                explorerCategory = "All"
+                                                explorerType = if (item.isIncome) "Earned" else "Spent"
+                                                explorerQuery = item.title
+                                            }
                                         }
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = item.title,
+                                                style = type.bodySm.copy(fontWeight = FontWeight.SemiBold),
+                                                color = ext.text,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = item.subtitle,
+                                                style = type.caption,
+                                                color = ext.text3,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Spacer(Modifier.width(10.dp))
                                         Text(
-                                            text = "$cat • $pct%",
-                                            style = type.caption.copy(fontWeight = FontWeight.SemiBold),
-                                            color = if (isSel) ext.onPrimaryContainer else ext.text,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                        Text(
-                                            text = formatTakaAnnotated(BdtFormatter.formatWhole(sum, masked), FontWeight.Bold),
-                                            style = type.caption,
-                                            color = if (isSel) ext.onPrimaryContainer else ext.text2,
+                                            text = formatTakaAnnotated(amtText, FontWeight.Bold),
+                                            style = type.title.copy(fontWeight = FontWeight.Bold),
+                                            color = amtColor,
                                             maxLines = 1,
                                             softWrap = false
                                         )
@@ -938,7 +1341,7 @@ fun VisualAnalyticsScreen(
                 }
             }
 
-            // 6. Transport & Commute + Vault & People Holistic Coverage
+            // 8. Dedicated Transport & Commute Intelligence + Vault & People Strip
             item {
                 PocketCard(cornerRadius = layout.rLg, modifier = Modifier.testTag("analytics_sections_overview_card")) {
                     Row(
@@ -958,8 +1361,15 @@ fun VisualAnalyticsScreen(
                             )
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text("TRANSPORT, VAULT & PEOPLE", style = type.eyebrow, color = ext.text3)
-                                Text("All POCKET Modules Linked", style = type.title, color = ext.text)
+                                Text("TRANSPORT & COMMUTE INTELLIGENCE", style = type.eyebrow, color = ext.text3)
+                                Text(
+                                    text = formatTakaAnnotated(
+                                        "\u2212${BdtFormatter.formatWhole(deep.commute.totalSpend, masked)} • ${deep.commute.tripCount} rides",
+                                        FontWeight.Bold
+                                    ),
+                                    style = type.title,
+                                    color = ext.text
+                                )
                             }
                         }
                         Surface(
@@ -970,7 +1380,7 @@ fun VisualAnalyticsScreen(
                                 .clickable(onClick = onOpenTransportHub)
                         ) {
                             Text(
-                                text = "Transport →",
+                                text = "Transit →",
                                 style = type.caption.copy(fontWeight = FontWeight.SemiBold),
                                 color = ext.onPrimaryContainer,
                                 maxLines = 1,
@@ -980,21 +1390,116 @@ fun VisualAnalyticsScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(layout.sp12))
+                    if (deep.commute.modalBreakdown.isEmpty()) {
+                        Spacer(Modifier.height(layout.sp12))
+                        EmptyInsightBox("No transport trips in this period.")
+                    } else {
+                        Spacer(Modifier.height(layout.sp12))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AnalyticsStatPill(
+                                label = "SHARE OF SPEND",
+                                value = "${deep.commute.shareOfSpendPct}%",
+                                color = ext.transitViolet,
+                                modifier = Modifier.weight(1f)
+                            )
+                            AnalyticsStatPill(
+                                label = "AVG FARE / RIDE",
+                                value = BdtFormatter.formatWhole(deep.commute.avgFare, masked),
+                                color = ext.text,
+                                modifier = Modifier.weight(1f)
+                            )
+                            AnalyticsStatPill(
+                                label = "TOP VEHICLE",
+                                value = deep.commute.topMode ?: "—",
+                                color = ext.primary,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            deep.commute.modalBreakdown.forEach { m ->
+                                val frac = if (deep.commute.totalSpend > 0.0) {
+                                    (m.totalSpend / deep.commute.totalSpend).toFloat().coerceIn(0f, 1f)
+                                } else 0f
+                                val modeAvg = if (m.rideCount > 0) m.totalSpend / m.rideCount.toDouble() else 0.0
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    PocketIconWell(
+                                        icon = pocketIconForKey(PocketTaxonomy.iconKeyForTransportMode(m.mode)),
+                                        contentDescription = m.mode,
+                                        tint = ext.transitViolet,
+                                        containerColor = ext.transitViolet.copy(alpha = ext.walletContainerAlpha),
+                                        size = 34.dp,
+                                        iconSize = 18.dp,
+                                        cornerRadius = layout.rSm
+                                    )
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        AnalyticsProgressRow(
+                                            label = "${m.mode} (${m.rideCount} rides • avg ${BdtFormatter.formatWhole(modeAvg, masked)})",
+                                            amountText = "\u2212${BdtFormatter.formatWhole(m.totalSpend, masked)}",
+                                            amountColor = ext.expense,
+                                            shareText = "${(frac * 100).roundToInt()}%",
+                                            fraction = frac,
+                                            barColor = ext.transitViolet,
+                                            onClick = {
+                                                explorerCategory = "Transport"
+                                                explorerType = "Spent"
+                                                explorerQuery = m.mode.split(" ").first()
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (deep.commute.topRoutes.isNotEmpty()) {
+                            Spacer(Modifier.height(12.dp))
+                            Text("TOP NAMED ROUTES", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = ext.text3)
+                            Spacer(Modifier.height(6.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                deep.commute.topRoutes.forEach { (route, spend) ->
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = ext.surface2,
+                                        border = BorderStroke(1.dp, ext.outline),
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .clickable {
+                                                explorerCategory = "Transport"
+                                                explorerQuery = route
+                                            }
+                                    ) {
+                                        Text(
+                                            text = formatTakaAnnotated("$route (${BdtFormatter.formatWhole(spend, masked)})", FontWeight.SemiBold),
+                                            style = type.caption,
+                                            color = ext.text2,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+                    HorizontalDivider(color = ext.outline)
+                    Spacer(Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        AnalyticsStatPill(
-                            label = "COMMUTE (${deep.commute.tripCount})",
-                            value = "\u2212${BdtFormatter.formatWhole(deep.commute.totalSpend, masked)}",
-                            color = ext.expense,
-                            onClick = {
-                                explorerCategory = "Transport"
-                                explorerType = "Spent"
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
                         AnalyticsStatPill(
                             label = "SAVINGS VAULT",
                             value = BdtFormatter.formatWhole(deep.vaultBalance, masked),
@@ -1002,55 +1507,25 @@ fun VisualAnalyticsScreen(
                             onClick = onOpenVault,
                             modifier = Modifier.weight(1f)
                         )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
                         AnalyticsStatPill(
-                            label = "PEOPLE OWED TO YOU",
+                            label = "OWED TO YOU",
                             value = "+${BdtFormatter.formatWhole(deep.peopleLentRemaining, masked)}",
                             color = ext.income,
                             onClick = { explorerType = "People" },
                             modifier = Modifier.weight(1f)
                         )
                         AnalyticsStatPill(
-                            label = "YOU OWE PEOPLE",
+                            label = "YOU OWE",
                             value = "\u2212${BdtFormatter.formatWhole(deep.peopleBorrowedRemaining, masked)}",
                             color = ext.debt,
                             onClick = { explorerType = "People" },
                             modifier = Modifier.weight(1f)
                         )
                     }
-
-                    if (deep.commute.modalBreakdown.isNotEmpty()) {
-                        Spacer(Modifier.height(layout.sp12))
-                        HorizontalDivider(color = ext.outline)
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "COMMUTE MODE SPLIT • AVG ${BdtFormatter.formatWhole(deep.commute.avgFare, masked)}/RIDE",
-                            style = type.caption.copy(fontWeight = FontWeight.SemiBold),
-                            color = ext.text3
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            deep.commute.modalBreakdown.forEach { m ->
-                                val frac = if (deep.commute.totalSpend > 0.0) (m.totalSpend / deep.commute.totalSpend).toFloat().coerceIn(0f, 1f) else 0f
-                                AnalyticsProgressRow(
-                                    label = "${m.mode} (${m.rideCount})",
-                                    amountText = "\u2212${BdtFormatter.formatWhole(m.totalSpend, masked)}",
-                                    shareText = "${(frac * 100).roundToInt()}%",
-                                    fraction = frac,
-                                    barColor = ext.transitViolet
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
-            // 7. 7-Day Weekday Spending Rhythm
+            // 9. Interactive 7-Day Weekday Spending Rhythm
             item {
                 PocketCard(cornerRadius = layout.rLg, modifier = Modifier.testTag("analytics_weekday_rhythm_card")) {
                     Row(
@@ -1059,8 +1534,8 @@ fun VisualAnalyticsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("7-DAY SPENDING RHYTHM", style = type.eyebrow, color = ext.text3)
-                            Text("Weekly Habit Pulse (Sun – Sat)", style = type.title, color = ext.text)
+                            Text("7-DAY WEEKDAY RHYTHM", style = type.eyebrow, color = ext.text3)
+                            Text("Tap a weekday to inspect or filter", style = type.title, color = ext.text)
                         }
                         deep.peakWeekday?.let { peak ->
                             Surface(
@@ -1084,17 +1559,22 @@ fun VisualAnalyticsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(142.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .height(144.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.Bottom
                     ) {
                         deep.weekdaySpend.forEach { wd ->
                             val isPeak = deep.peakWeekday?.calendarDayOfWeek == wd.calendarDayOfWeek && wd.totalSpend > 0.0
+                            val isInspected = inspectedWeekdayDow == wd.calendarDayOfWeek
                             val frac = (wd.totalSpend / maxWeek).toFloat().coerceIn(0f, 1f)
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .fillMaxHeight(),
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(layout.rSm))
+                                    .background(if (isInspected) ext.primaryContainer.copy(alpha = 0.35f) else Color.Transparent)
+                                    .clickable { inspectedWeekdayDow = wd.calendarDayOfWeek }
+                                    .padding(vertical = 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Bottom
                             ) {
@@ -1123,7 +1603,8 @@ fun VisualAnalyticsScreen(
                                                 when {
                                                     wd.totalSpend <= 0.0 -> ext.surface2
                                                     isPeak -> ext.expense
-                                                    else -> ext.primary.copy(alpha = 0.72f)
+                                                    isInspected -> ext.primary
+                                                    else -> ext.primary.copy(alpha = 0.65f)
                                                 }
                                             )
                                     )
@@ -1131,105 +1612,79 @@ fun VisualAnalyticsScreen(
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     text = wd.shortLabel,
-                                    style = type.caption.copy(fontWeight = if (isPeak) FontWeight.Bold else FontWeight.Medium),
-                                    color = if (isPeak) ext.expense else ext.text2
+                                    style = type.caption.copy(fontWeight = if (isPeak || isInspected) FontWeight.Bold else FontWeight.Medium),
+                                    color = if (isPeak) ext.expense else if (isInspected) ext.primary else ext.text2
                                 )
+                            }
+                        }
+                    }
+
+                    val activeWd = deep.weekdaySpend.firstOrNull { it.calendarDayOfWeek == inspectedWeekdayDow }
+                    if (activeWd != null && activeWd.totalSpend > 0.0) {
+                        Spacer(Modifier.height(10.dp))
+                        val isWdFiltered = explorerWeekday == activeWd.calendarDayOfWeek
+                        Surface(
+                            shape = RoundedCornerShape(layout.rMd),
+                            color = ext.surface2,
+                            border = BorderStroke(1.dp, ext.outline),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = formatTakaAnnotated("${activeWd.fullLabel} • ${BdtFormatter.formatWhole(activeWd.totalSpend, masked)}", FontWeight.Bold),
+                                        style = type.label.copy(fontWeight = FontWeight.Bold),
+                                        color = ext.text
+                                    )
+                                    Text(
+                                        text = "${activeWd.txCount} tx${activeWd.topCategory?.let { " • Top: $it" } ?: ""}",
+                                        style = type.caption,
+                                        color = ext.text3
+                                    )
+                                }
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (isWdFiltered) ext.primary else ext.primaryContainer,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            explorerWeekday = if (isWdFiltered) null else activeWd.calendarDayOfWeek
+                                            explorerType = "Spent"
+                                        }
+                                ) {
+                                    Text(
+                                        text = if (isWdFiltered) "Clear ${activeWd.shortLabel}" else "Filter ${activeWd.shortLabel}",
+                                        style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                                        color = if (isWdFiltered) ext.onPrimary else ext.onPrimaryContainer,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // 8. Where Money Goes & Earns Through (Wallets + Specific Places/Purposes)
+            // 10. Upgraded All-in-One Activity & Place Explorer
             item {
-                PocketCard(cornerRadius = layout.rLg, modifier = Modifier.testTag("analytics_money_paths_card")) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PocketIconWell(
-                            icon = Icons.Rounded.AccountBalanceWallet,
-                            contentDescription = null,
-                            tint = ext.transfer,
-                            containerColor = ext.transferContainer
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text("WHERE MONEY GOES & EARNS", style = type.eyebrow, color = ext.text3)
-                            Text("Wallets, Channels & Specific Purposes", style = type.title, color = ext.text)
-                        }
-                    }
+                val filteredIn = filteredExplorerTxs.filter { it.type == "income" }.sumOf { abs(it.amount) }
+                val filteredOut = filteredExplorerTxs.filter { it.type == "expense" }.sumOf { abs(it.amount) }
+                val totalMatches = filteredExplorerTxs.size + filteredExplorerPeople.size
+                val hasActiveFilter = explorerQuery.isNotBlank() ||
+                    explorerType != "All" ||
+                    explorerWallet != "All" ||
+                    explorerCategory != "All" ||
+                    explorerDateIso != null ||
+                    explorerWeekday != null
 
-                    Spacer(Modifier.height(layout.sp16))
-                    Text("PAYMENT METHODS (OUTGOING)", style = type.eyebrow, color = ext.expense)
-                    Spacer(Modifier.height(8.dp))
-                    if (deep.outgoingByWallet.isEmpty()) {
-                        EmptyInsightBox("No outgoing wallet spend in this period.")
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            deep.outgoingByWallet.forEach { wf ->
-                                AnalyticsProgressRow(
-                                    label = "${wf.walletName} (${wf.txCount})",
-                                    amountText = "\u2212${BdtFormatter.formatWhole(wf.amount, masked)}",
-                                    shareText = "${wf.sharePct}%",
-                                    fraction = (wf.sharePct / 100f).coerceIn(0f, 1f),
-                                    barColor = resolveWalletAccentColor(wf.walletId),
-                                    onClick = {
-                                        explorerWallet = wf.walletId
-                                        explorerType = "Spent"
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(layout.sp16))
-                    Text("RECEIVING ACCOUNTS (INCOMING)", style = type.eyebrow, color = ext.income)
-                    Spacer(Modifier.height(8.dp))
-                    if (deep.incomingByWallet.isEmpty()) {
-                        EmptyInsightBox("No incoming wallet deposits in this period.")
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            deep.incomingByWallet.forEach { wf ->
-                                AnalyticsProgressRow(
-                                    label = "${wf.walletName} (${wf.txCount})",
-                                    amountText = "+${BdtFormatter.formatWhole(wf.amount, masked)}",
-                                    shareText = "${wf.sharePct}%",
-                                    fraction = (wf.sharePct / 100f).coerceIn(0f, 1f),
-                                    barColor = resolveWalletAccentColor(wf.walletId),
-                                    onClick = {
-                                        explorerWallet = wf.walletId
-                                        explorerType = "Earned"
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(layout.sp16))
-                    Text("TOP SPECIFIC PLACES & PURPOSES", style = type.eyebrow, color = ext.primary)
-                    Spacer(Modifier.height(8.dp))
-                    if (deep.topPurposes.isEmpty()) {
-                        EmptyInsightBox("Add handwritten notes or descriptions to see top spending places.")
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            deep.topPurposes.forEach { item ->
-                                AnalyticsProgressRow(
-                                    label = "${item.title} • ${item.category} (${item.txCount})",
-                                    amountText = "\u2212${BdtFormatter.formatWhole(item.amount, masked)}",
-                                    shareText = "${item.sharePct}%",
-                                    fraction = (item.sharePct / 100f).coerceIn(0f, 1f),
-                                    barColor = ext.primary,
-                                    onClick = {
-                                        explorerQuery = item.title
-                                        explorerType = "Spent"
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 9. All-in-One Activity & Place Explorer
-            item {
                 PocketCard(cornerRadius = layout.rLg, modifier = Modifier.testTag("analytics_explorer_card")) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1239,12 +1694,12 @@ fun VisualAnalyticsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("ACTIVITY & PLACE EXPLORER", style = type.eyebrow, color = ext.text3)
                             Text(
-                                text = "${filteredExplorerTxs.size + filteredExplorerPeople.size} matching items",
+                                text = "$totalMatches matching items",
                                 style = type.titleLg,
                                 color = ext.text
                             )
                         }
-                        if (explorerQuery.isNotBlank() || explorerType != "All" || explorerWallet != "All" || explorerCategory != "All") {
+                        if (hasActiveFilter) {
                             Surface(
                                 shape = CircleShape,
                                 color = ext.primaryContainer,
@@ -1255,10 +1710,12 @@ fun VisualAnalyticsScreen(
                                         explorerType = "All"
                                         explorerWallet = "All"
                                         explorerCategory = "All"
+                                        explorerDateIso = null
+                                        explorerWeekday = null
                                     }
                             ) {
                                 Text(
-                                    text = "Reset",
+                                    text = "Reset All",
                                     style = type.caption.copy(fontWeight = FontWeight.SemiBold),
                                     color = ext.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -1320,27 +1777,60 @@ fun VisualAnalyticsScreen(
                         }
                     }
 
-                    if (explorerCategory != "All") {
+                    if (explorerCategory != "All" || explorerDateIso != null || explorerWeekday != null) {
                         Spacer(Modifier.height(8.dp))
-                        Surface(
-                            shape = CircleShape,
-                            color = ext.primaryContainer,
-                            border = BorderStroke(1.dp, ext.primary),
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable { explorerCategory = "All" }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = "Category: $explorerCategory",
-                                    style = type.caption.copy(fontWeight = FontWeight.SemiBold),
-                                    color = ext.onPrimaryContainer
-                                )
-                                Icon(Icons.Rounded.Close, contentDescription = "Clear category", tint = ext.onPrimaryContainer, modifier = Modifier.size(14.dp))
+                            if (explorerCategory != "All") {
+                                DismissibleFilterChip(label = "Category: $explorerCategory") { explorerCategory = "All" }
+                            }
+                            if (explorerDateIso != null) {
+                                DismissibleFilterChip(label = "Date: $explorerDateIso") { explorerDateIso = null }
+                            }
+                            if (explorerWeekday != null) {
+                                val wdName = deep.weekdaySpend.firstOrNull { it.calendarDayOfWeek == explorerWeekday }?.shortLabel ?: ""
+                                DismissibleFilterChip(label = "Day: $wdName") { explorerWeekday = null }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    // Filtered Net Summary & Sort Strip
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = formatTakaAnnotated("In +${BdtFormatter.formatWhole(filteredIn, masked)} • Out \u2212${BdtFormatter.formatWhole(filteredOut, masked)}", FontWeight.SemiBold),
+                            style = type.caption,
+                            color = ext.text2,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf("Newest", "Highest", "Oldest").forEach { mode ->
+                                val sel = explorerSort == mode
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (sel) ext.primary else ext.surface2,
+                                    border = BorderStroke(1.dp, if (sel) ext.primary else ext.outline),
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable { explorerSort = mode }
+                                ) {
+                                    Text(
+                                        text = if (mode == "Highest") "Highest ৳" else mode,
+                                        style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                                        color = if (sel) ext.onPrimary else ext.text2,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -1371,7 +1861,7 @@ fun VisualAnalyticsScreen(
                 }
             }
 
-            // 10. Deep AI Advice + Export Report Actions
+            // 11. Deep AI Advice + Export Report Actions
             item {
                 PocketCard(cornerRadius = layout.rLg) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1435,20 +1925,39 @@ fun VisualAnalyticsScreen(
 private fun CashflowWaveChart(
     series: List<PocketLedgerCalculator.DailyCashflowPoint>,
     selectedIndex: Int,
+    onSelectIndex: (Int) -> Unit,
     incomeColor: Color,
     expenseColor: Color,
     gridColor: Color,
     modifier: Modifier = Modifier
 ) {
     val maxVal = series.maxOfOrNull { maxOf(it.earned, it.spent) }?.coerceAtLeast(1.0) ?: 1.0
-    Canvas(modifier = modifier) {
+    fun indexFromX(x: Float, width: Float): Int {
+        if (series.size <= 1 || width <= 0f) return 0
+        val ratio = (x / width).coerceIn(0f, 1f)
+        return (ratio * (series.size - 1)).roundToInt().coerceIn(0, series.lastIndex)
+    }
+
+    Canvas(
+        modifier = modifier
+            .pointerInput(series) {
+                detectTapGestures { offset ->
+                    onSelectIndex(indexFromX(offset.x, size.width.toFloat()))
+                }
+            }
+            .pointerInput(series) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    onSelectIndex(indexFromX(change.position.x, size.width.toFloat()))
+                }
+            }
+    ) {
         val w = size.width
         val h = size.height
         val topPad = 14f
         val bottomPad = 14f
         val usableH = (h - topPad - bottomPad).coerceAtLeast(1f)
 
-        // Subtle horizontal guide lines
         listOf(0.25f, 0.5f, 0.75f).forEach { frac ->
             val y = topPad + usableH * frac
             drawLine(
@@ -1545,6 +2054,7 @@ private fun ExplorerTransactionRow(
         else -> ext.expense to ext.expenseContainer
     }
     val walletPath = if (isTransfer && tx.toWalletName.isNotBlank()) "${tx.walletName} → ${tx.toWalletName}" else tx.walletName
+    val cleanTitle = PocketLedgerCalculator.formatCleanTransportTitle(tx)
     val extraNote = tx.displayExtraNote()
 
     Surface(
@@ -1579,7 +2089,7 @@ private fun ExplorerTransactionRow(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = tx.displayPrimaryTitle(),
+                        text = cleanTitle,
                         style = type.title.copy(fontWeight = FontWeight.SemiBold),
                         color = ext.text,
                         maxLines = 2,
@@ -1599,7 +2109,7 @@ private fun ExplorerTransactionRow(
                         softWrap = false
                     )
                 }
-                if (extraNote.isNotBlank()) {
+                if (extraNote.isNotBlank() && !extraNote.equals(cleanTitle, ignoreCase = true)) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = extraNote,
@@ -1611,7 +2121,7 @@ private fun ExplorerTransactionRow(
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${tx.category} • $walletPath • ${tx.dateGroupLabel}",
+                    text = "${tx.category} • $walletPath • ${tx.dateGroupLabel} • ${tx.timeLabel}",
                     style = type.caption,
                     color = ext.text3,
                     maxLines = 1,
@@ -1750,6 +2260,35 @@ private fun ExplorerPeopleRow(
 }
 
 @Composable
+private fun DismissibleFilterChip(label: String, onDismiss: () -> Unit) {
+    val ext = PocketThemeTokens.extended
+    val type = PocketThemeTokens.type
+    Surface(
+        shape = CircleShape,
+        color = ext.primaryContainer,
+        border = BorderStroke(1.dp, ext.primary),
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onDismiss)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = label,
+                style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                color = ext.onPrimaryContainer,
+                maxLines = 1,
+                softWrap = false
+            )
+            Icon(Icons.Rounded.Close, contentDescription = "Clear filter", tint = ext.onPrimaryContainer, modifier = Modifier.size(14.dp))
+        }
+    }
+}
+
+@Composable
 private fun AnalyticsMetricStrip(
     label: String,
     subtitle: String,
@@ -1797,9 +2336,10 @@ private fun AnalyticsMetricStrip(
 private fun AnalyticsProgressRow(
     label: String,
     amountText: String,
-    shareText: String,
     fraction: Float,
     barColor: Color,
+    amountColor: Color = PocketThemeTokens.extended.text2,
+    shareText: String? = null,
     onClick: (() -> Unit)? = null
 ) {
     val ext = PocketThemeTokens.extended
@@ -1831,9 +2371,12 @@ private fun AnalyticsProgressRow(
             }
             Spacer(Modifier.width(8.dp))
             Text(
-                text = formatTakaAnnotated("$amountText • $shareText", FontWeight.SemiBold),
+                text = formatTakaAnnotated(
+                    if (shareText != null) "$amountText • $shareText" else amountText,
+                    FontWeight.SemiBold
+                ),
                 style = type.label,
-                color = ext.text2,
+                color = amountColor,
                 maxLines = 1,
                 softWrap = false
             )

@@ -127,7 +127,9 @@ object PocketLedgerCalculator {
         val shortLabel: String,
         val fullLabel: String,
         val totalSpend: Double,
-        val txCount: Int
+        val txCount: Int,
+        val avgPerTx: Double = 0.0,
+        val topCategory: String? = null
     )
 
     data class WalletFlowBreakdown(
@@ -138,12 +140,35 @@ object PocketLedgerCalculator {
         val sharePct: Int
     )
 
-    data class PurposeSpendItem(
+    data class WalletHoldingFlow(
+        val walletId: String,
+        val walletName: String,
+        val currentBalance: Double,
+        val balanceSharePct: Int,
+        val periodInflow: Double,
+        val periodOutflow: Double,
+        val periodNetFlow: Double,
+        val inflowTxCount: Int,
+        val outflowTxCount: Int,
+        val inflowSharePct: Int,
+        val outflowSharePct: Int
+    )
+
+    data class FinancialInsightSignal(
         val title: String,
+        val detail: String,
+        val tone: String // "positive" | "warning" | "neutral"
+    )
+
+    data class PurposeFlowItem(
+        val title: String,
+        val subtitle: String,
         val category: String,
         val amount: Double,
         val txCount: Int,
-        val sharePct: Int
+        val sharePct: Int,
+        val isIncome: Boolean,
+        val isConsolidatedTransport: Boolean = false
     )
 
     data class CommuteAnalyticsSlice(
@@ -152,7 +177,8 @@ object PocketLedgerCalculator {
         val tripCount: Int,
         val avgFare: Double,
         val topMode: String?,
-        val modalBreakdown: List<ModalBreakdownItem>
+        val modalBreakdown: List<ModalBreakdownItem>,
+        val topRoutes: List<Pair<String, Double>> = emptyList()
     )
 
     data class DeepAnalyticsSnapshot(
@@ -162,13 +188,17 @@ object PocketLedgerCalculator {
         val dailySeries: List<DailyCashflowPoint>,
         val activeSpendDays: Int,
         val dailyBurnRate: Double,
+        val runwayDays: Int?,
+        val projectedMonthSpend: Double,
         val commute: CommuteAnalyticsSlice,
         val allExpenseCategories: List<Map.Entry<String, Double>>,
         val weekdaySpend: List<WeekdaySpendPoint>,
         val peakWeekday: WeekdaySpendPoint?,
+        val walletHoldings: List<WalletHoldingFlow>,
         val outgoingByWallet: List<WalletFlowBreakdown>,
         val incomingByWallet: List<WalletFlowBreakdown>,
-        val topPurposes: List<PurposeSpendItem>,
+        val topPurposes: List<PurposeFlowItem>,
+        val insights: List<FinancialInsightSignal>,
         val vaultBalance: Double,
         val transferCount: Int,
         val transferVolume: Double,
@@ -550,6 +580,37 @@ object PocketLedgerCalculator {
         )
     }
 
+    private val genericTransportPhrases = setOf(
+        "transport", "transportation", "commute", "fare", "ride", "trip",
+        "rickshaw", "rickshaw trip", "rickshaw commute", "rickshaw ride", "rickshaw fare",
+        "bus", "bus trip", "bus commute", "bus ride", "bus fare",
+        "metro", "metro trip", "metro commute", "metro rail",
+        "cng", "cng trip", "cng commute", "cng auto", "cng auto trip", "cng auto commute",
+        "auto", "auto trip", "leguna", "leguna trip", "leguna commute",
+        "bike", "bike trip", "ride bike", "ride bike commute", "ride bike trip",
+        "on foot", "on foot walk", "on foot commute", "walk"
+    )
+
+    fun isGenericTransportLabel(rawTitle: String, category: String): Boolean {
+        if (!category.equals("Transport", ignoreCase = true)) return false
+        val normalized = rawTitle
+            .trim()
+            .lowercase(Locale.US)
+            .replace(Regex("[^a-z0-9\\s]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        return normalized.isEmpty() || normalized in genericTransportPhrases
+    }
+
+    fun formatCleanTransportTitle(tx: TransactionEntity): String {
+        val raw = tx.displayPrimaryTitle()
+        if (tx.category.equals("Transport", ignoreCase = true) && isGenericTransportLabel(raw, tx.category)) {
+            val mode = PocketTaxonomy.inferTransportMode("${tx.title} ${tx.note}")
+            return if (mode == "On Foot") "On Foot Walk" else "$mode Ride"
+        }
+        return raw
+    }
+
     fun computeDeepAnalytics(
         transactions: List<TransactionEntity>,
         commuteLogs: List<CommuteLogEntity>,
@@ -582,15 +643,18 @@ object PocketLedgerCalculator {
         val shortFmt = SimpleDateFormat("dd MMM", Locale.US).apply { timeZone = DHAKA_TIME_ZONE }
         val dayCal = Calendar.getInstance(DHAKA_TIME_ZONE)
 
-        val dailySeries = nonTransfers
-            .groupBy { isoFmt.format(Date(it.timestampMillis)) }
-            .entries
-            .sortedBy { it.key }
-            .map { (isoDate, dayTxs) ->
-                val sampleTs = dayTxs.first().timestampMillis
-                dayCal.timeInMillis = sampleTs
-                val inPaisa = dayTxs.filter { it.type == "income" }.sumOf { abs(toPaisa(it.amount)) }
-                val outPaisa = dayTxs.filter { it.type == "expense" }.sumOf { abs(toPaisa(it.amount)) }
+        val groupedByIso = nonTransfers.groupBy { isoFmt.format(Date(it.timestampMillis)) }
+        val sortedIsoKeys = groupedByIso.keys.sorted()
+        val dailySeries = if (sortedIsoKeys.isEmpty()) {
+            emptyList()
+        } else if (sortedIsoKeys.size == 1) {
+            val isoDate = sortedIsoKeys.first()
+            val dayTxs = groupedByIso[isoDate].orEmpty()
+            val sampleTs = dayTxs.first().timestampMillis
+            dayCal.timeInMillis = sampleTs
+            val inPaisa = dayTxs.filter { it.type == "income" }.sumOf { abs(toPaisa(it.amount)) }
+            val outPaisa = dayTxs.filter { it.type == "expense" }.sumOf { abs(toPaisa(it.amount)) }
+            listOf(
                 DailyCashflowPoint(
                     isoDate = isoDate,
                     shortDate = shortFmt.format(Date(sampleTs)),
@@ -600,12 +664,62 @@ object PocketLedgerCalculator {
                     earnedPaisa = inPaisa,
                     spentPaisa = outPaisa
                 )
+            )
+        } else {
+            val firstDate = runCatching { isoFmt.parse(sortedIsoKeys.first()) }.getOrNull()
+            val lastDate = runCatching { isoFmt.parse(sortedIsoKeys.last()) }.getOrNull()
+            val spanDays = if (firstDate != null && lastDate != null) {
+                ((lastDate.time - firstDate.time) / 86_400_000L).toInt()
+            } else Int.MAX_VALUE
+            if (firstDate != null && spanDays in 1..31) {
+                val fillCal = Calendar.getInstance(DHAKA_TIME_ZONE).apply { time = firstDate }
+                (0..spanDays).map {
+                    val curIso = isoFmt.format(fillCal.time)
+                    val dayTxs = groupedByIso[curIso].orEmpty()
+                    val inPaisa = dayTxs.filter { it.type == "income" }.sumOf { abs(toPaisa(it.amount)) }
+                    val outPaisa = dayTxs.filter { it.type == "expense" }.sumOf { abs(toPaisa(it.amount)) }
+                    val point = DailyCashflowPoint(
+                        isoDate = curIso,
+                        shortDate = shortFmt.format(fillCal.time),
+                        dayOfMonth = fillCal.get(Calendar.DAY_OF_MONTH),
+                        earned = fromPaisa(inPaisa),
+                        spent = fromPaisa(outPaisa),
+                        earnedPaisa = inPaisa,
+                        spentPaisa = outPaisa
+                    )
+                    fillCal.add(Calendar.DAY_OF_MONTH, 1)
+                    point
+                }
+            } else {
+                sortedIsoKeys.map { isoDate ->
+                    val dayTxs = groupedByIso[isoDate].orEmpty()
+                    val sampleTs = dayTxs.first().timestampMillis
+                    dayCal.timeInMillis = sampleTs
+                    val inPaisa = dayTxs.filter { it.type == "income" }.sumOf { abs(toPaisa(it.amount)) }
+                    val outPaisa = dayTxs.filter { it.type == "expense" }.sumOf { abs(toPaisa(it.amount)) }
+                    DailyCashflowPoint(
+                        isoDate = isoDate,
+                        shortDate = shortFmt.format(Date(sampleTs)),
+                        dayOfMonth = dayCal.get(Calendar.DAY_OF_MONTH),
+                        earned = fromPaisa(inPaisa),
+                        spent = fromPaisa(outPaisa),
+                        earnedPaisa = inPaisa,
+                        spentPaisa = outPaisa
+                    )
+                }
             }
+        }
 
         val activeSpendDays = expenses.map { isoFmt.format(Date(it.timestampMillis)) }.distinct().size
         val dailyBurnRate = if (activeSpendDays > 0 && summary.cashflow.spentPaisa > 0L) {
             summary.cashflow.spent / activeSpendDays.toDouble()
         } else 0.0
+        val runwayDays = if (dailyBurnRate > 0.0 && coreActiveBalance > 0.0) {
+            (coreActiveBalance / dailyBurnRate).toInt().coerceAtLeast(1)
+        } else null
+        dayCal.timeInMillis = nowMillis
+        val daysInCurrentMonth = dayCal.getActualMaximum(Calendar.DAY_OF_MONTH).coerceAtLeast(1)
+        val projectedMonthSpend = if (dailyBurnRate > 0.0) dailyBurnRate * daysInCurrentMonth.toDouble() else 0.0
 
         // Transport / Commute scoped breakdown (reconciles linked CommuteLogEntity + unlinked Transport expenses)
         val scopedLogs = commuteLogs.filter { log ->
@@ -661,13 +775,23 @@ object PocketLedgerCalculator {
                 )
             }
             .sortedByDescending { it.totalSpend }
+        val topNamedRoutes = effectiveTransportLogs
+            .filter { !isGenericTransportLabel(it.routeNote, "Transport") }
+            .groupBy { it.routeNote.trim().lowercase(Locale.US) }
+            .values
+            .map { list ->
+                list.first().routeNote.trim() to fromPaisa(list.sumOf { abs(toPaisa(it.fare)) })
+            }
+            .sortedByDescending { it.second }
+            .take(4)
         val commuteSlice = CommuteAnalyticsSlice(
             totalSpend = commuteSpend,
             shareOfSpendPct = commuteSharePct,
             tripCount = maxOf(effectiveTransportLogs.size, scopedTransportTxs.size),
             avgFare = if (effectiveTransportLogs.isNotEmpty()) commuteSpend / effectiveTransportLogs.size else 0.0,
             topMode = commuteModalBreakdown.firstOrNull()?.mode,
-            modalBreakdown = commuteModalBreakdown
+            modalBreakdown = commuteModalBreakdown,
+            topRoutes = topNamedRoutes
         )
 
         // 7-day weekday rhythm (Sun -> Sat)
@@ -686,63 +810,251 @@ object PocketLedgerCalculator {
         }
         val weekdaySpend = weekdayMeta.map { (dow, shortLbl, fullLbl) ->
             val list = expensesByDow[dow].orEmpty()
+            val totalDay = fromPaisa(list.sumOf { abs(toPaisa(it.amount)) })
+            val topCat = list
+                .groupBy { it.category }
+                .maxByOrNull { (_, catList) -> catList.sumOf { abs(toPaisa(it.amount)) } }
+                ?.key
             WeekdaySpendPoint(
                 calendarDayOfWeek = dow,
                 shortLabel = shortLbl,
                 fullLabel = fullLbl,
-                totalSpend = fromPaisa(list.sumOf { abs(toPaisa(it.amount)) }),
-                txCount = list.size
+                totalSpend = totalDay,
+                txCount = list.size,
+                avgPerTx = if (list.isNotEmpty()) totalDay / list.size.toDouble() else 0.0,
+                topCategory = topCat
             )
         }
         val peakWeekday = weekdaySpend.filter { it.totalSpend > 0.0 }.maxByOrNull { it.totalSpend }
 
-        // Wallet flow breakdowns (Outgoing Spend & Incoming Earn)
-        fun buildWalletFlow(txs: List<TransactionEntity>, totalPaisa: Long): List<WalletFlowBreakdown> {
-            return txs.groupBy { tx ->
-                PocketTaxonomy.resolveWalletId(tx.walletId.ifBlank { tx.walletName })
-            }.entries.map { (wId, list) ->
-                val sumPaisa = list.sumOf { abs(toPaisa(it.amount)) }
-                val share = if (totalPaisa > 0L) {
-                    ((sumPaisa * 100.0) / totalPaisa.toDouble()).roundToInt().coerceIn(0, 100)
-                } else 0
-                WalletFlowBreakdown(
-                    walletId = wId,
-                    walletName = PocketTaxonomy.walletNameForId(wId),
-                    amount = fromPaisa(sumPaisa),
-                    txCount = list.size,
-                    sharePct = share
-                )
-            }.sortedByDescending { it.amount }
-        }
-        val outgoingByWallet = buildWalletFlow(expenses, summary.cashflow.spentPaisa)
-        val incomingByWallet = buildWalletFlow(incomes, summary.cashflow.earnedPaisa)
+        // Canonical Wallet Holdings + Inflow/Outflow
+        val walletSummary = computeWalletSummary(wallets)
+        val expensesByWallet = expenses.groupBy { PocketTaxonomy.resolveWalletId(it.walletId.ifBlank { it.walletName }) }
+        val incomesByWallet = incomes.groupBy { PocketTaxonomy.resolveWalletId(it.walletId.ifBlank { it.walletName }) }
+        val totalPositivePaisa = toPaisa(walletSummary.totalPositiveBalance)
 
-        // Specific Places, Notes & Purposes
-        val topPurposes = expenses
-            .groupBy { tx -> tx.displayPrimaryTitle().trim().lowercase(Locale.US) }
+        val walletHoldings = PocketTaxonomy.walletIds.map { wId ->
+            val bal = walletSummary.walletMap[wId]?.balance ?: 0.0
+            val balPaisa = toPaisa(bal)
+            val balShare = if (totalPositivePaisa > 0L && balPaisa > 0L) {
+                ((balPaisa * 100.0) / totalPositivePaisa.toDouble()).roundToInt().coerceIn(0, 100)
+            } else 0
+            val inList = incomesByWallet[wId].orEmpty()
+            val outList = expensesByWallet[wId].orEmpty()
+            val inPaisa = inList.sumOf { abs(toPaisa(it.amount)) }
+            val outPaisa = outList.sumOf { abs(toPaisa(it.amount)) }
+            val inShare = if (summary.cashflow.earnedPaisa > 0L) {
+                ((inPaisa * 100.0) / summary.cashflow.earnedPaisa.toDouble()).roundToInt().coerceIn(0, 100)
+            } else 0
+            val outShare = if (summary.cashflow.spentPaisa > 0L) {
+                ((outPaisa * 100.0) / summary.cashflow.spentPaisa.toDouble()).roundToInt().coerceIn(0, 100)
+            } else 0
+            WalletHoldingFlow(
+                walletId = wId,
+                walletName = PocketTaxonomy.walletNameForId(wId),
+                currentBalance = bal,
+                balanceSharePct = balShare,
+                periodInflow = fromPaisa(inPaisa),
+                periodOutflow = fromPaisa(outPaisa),
+                periodNetFlow = fromPaisa(inPaisa - outPaisa),
+                inflowTxCount = inList.size,
+                outflowTxCount = outList.size,
+                inflowSharePct = inShare,
+                outflowSharePct = outShare
+            )
+        }
+
+        val outgoingByWallet = walletHoldings
+            .filter { it.outflowTxCount > 0 || it.periodOutflow > 0.0 }
+            .map {
+                WalletFlowBreakdown(
+                    walletId = it.walletId,
+                    walletName = it.walletName,
+                    amount = it.periodOutflow,
+                    txCount = it.outflowTxCount,
+                    sharePct = it.outflowSharePct
+                )
+            }
+            .sortedByDescending { it.amount }
+
+        val incomingByWallet = walletHoldings
+            .filter { it.inflowTxCount > 0 || it.periodInflow > 0.0 }
+            .map {
+                WalletFlowBreakdown(
+                    walletId = it.walletId,
+                    walletName = it.walletName,
+                    amount = it.periodInflow,
+                    txCount = it.inflowTxCount,
+                    sharePct = it.inflowSharePct
+                )
+            }
+            .sortedByDescending { it.amount }
+
+        // Specific Places, Notes & Purposes (BOTH Earned & Spent, consolidating generic Transport duplicates)
+        val genericTransportExpenses = expenses.filter {
+            isGenericTransportLabel(it.displayPrimaryTitle(), it.category)
+        }
+        val specificExpenses = expenses.filterNot {
+            isGenericTransportLabel(it.displayPrimaryTitle(), it.category)
+        }
+
+        val purposeItems = mutableListOf<PurposeFlowItem>()
+        if (genericTransportExpenses.isNotEmpty()) {
+            val sumPaisa = genericTransportExpenses.sumOf { abs(toPaisa(it.amount)) }
+            val share = if (summary.cashflow.spentPaisa > 0L) {
+                ((sumPaisa * 100.0) / summary.cashflow.spentPaisa.toDouble()).roundToInt().coerceIn(0, 100)
+            } else 0
+            val topTransportLabel = commuteSlice.topMode ?: "Transit"
+            purposeItems.add(
+                PurposeFlowItem(
+                    title = "Commute & Transport",
+                    subtitle = "${genericTransportExpenses.size} rides • Top: $topTransportLabel",
+                    category = "Transport",
+                    amount = fromPaisa(sumPaisa),
+                    txCount = genericTransportExpenses.size,
+                    sharePct = share,
+                    isIncome = false,
+                    isConsolidatedTransport = true
+                )
+            )
+        }
+
+        specificExpenses
+            .groupBy { it.displayPrimaryTitle().trim().lowercase(Locale.US) }
             .values
-            .map { list ->
+            .forEach { list ->
                 val sumPaisa = list.sumOf { abs(toPaisa(it.amount)) }
                 val dominantCategory = list.groupBy { it.category }.maxByOrNull { it.value.size }?.key ?: "Others"
                 val share = if (summary.cashflow.spentPaisa > 0L) {
                     ((sumPaisa * 100.0) / summary.cashflow.spentPaisa.toDouble()).roundToInt().coerceIn(0, 100)
                 } else 0
-                PurposeSpendItem(
-                    title = list.first().displayPrimaryTitle(),
-                    category = dominantCategory,
-                    amount = fromPaisa(sumPaisa),
-                    txCount = list.size,
-                    sharePct = share
+                purposeItems.add(
+                    PurposeFlowItem(
+                        title = list.first().displayPrimaryTitle(),
+                        subtitle = "$dominantCategory • ${list.size}x ($share%)",
+                        category = dominantCategory,
+                        amount = fromPaisa(sumPaisa),
+                        txCount = list.size,
+                        sharePct = share,
+                        isIncome = false
+                    )
                 )
             }
-            .sortedByDescending { it.amount }
-            .take(10)
+
+        incomes
+            .groupBy { it.displayPrimaryTitle().trim().lowercase(Locale.US) }
+            .values
+            .forEach { list ->
+                val sumPaisa = list.sumOf { abs(toPaisa(it.amount)) }
+                val dominantCategory = list.groupBy { it.category }.maxByOrNull { it.value.size }?.key ?: "Others"
+                val share = if (summary.cashflow.earnedPaisa > 0L) {
+                    ((sumPaisa * 100.0) / summary.cashflow.earnedPaisa.toDouble()).roundToInt().coerceIn(0, 100)
+                } else 0
+                purposeItems.add(
+                    PurposeFlowItem(
+                        title = list.first().displayPrimaryTitle(),
+                        subtitle = "$dominantCategory • ${list.size}x ($share%)",
+                        category = dominantCategory,
+                        amount = fromPaisa(sumPaisa),
+                        txCount = list.size,
+                        sharePct = share,
+                        isIncome = true
+                    )
+                )
+            }
+
+        val topPurposes = purposeItems.sortedByDescending { it.amount }.take(12)
+
+        // Algorithmic Financial Insights
+        val insights = mutableListOf<FinancialInsightSignal>()
+        if (summary.cashflow.incomeCount + summary.cashflow.expenseCount == 0) {
+            insights.add(
+                FinancialInsightSignal(
+                    title = "Ready for analysis",
+                    detail = "Record or import transactions to generate live cashflow & channel intelligence.",
+                    tone = "neutral"
+                )
+            )
+        } else {
+            if (summary.cashflow.netPaisa >= 0L) {
+                insights.add(
+                    FinancialInsightSignal(
+                        title = "Healthy surplus (${summary.savingsRatePct}% retained)",
+                        detail = "Earned ${BdtFormatter.formatWhole(summary.cashflow.earned)} vs spent ${BdtFormatter.formatWhole(summary.cashflow.spent)} in window.",
+                        tone = "positive"
+                    )
+                )
+            } else {
+                insights.add(
+                    FinancialInsightSignal(
+                        title = "Deficit watch (${BdtFormatter.formatSignedWhole(summary.cashflow.net)})",
+                        detail = "Outflows exceeded inflows across ${summary.cashflow.expenseCount} expense entries.",
+                        tone = "warning"
+                    )
+                )
+            }
+
+            if (dailyBurnRate > 0.0) {
+                val runwayPart = if (runwayDays != null) "Liquid wallets cover ~$runwayDays days." else "Add wallet balance for runway estimate."
+                insights.add(
+                    FinancialInsightSignal(
+                        title = "Burn pace ${BdtFormatter.formatWhole(dailyBurnRate)}/day",
+                        detail = "Est. ${BdtFormatter.formatWhole(projectedMonthSpend)}/mo pace. $runwayPart",
+                        tone = if (runwayDays != null && runwayDays < 14) "warning" else "neutral"
+                    )
+                )
+            }
+
+            val topCats = summary.cashflow.expenseCategoryTotals.take(2)
+            if (topCats.isNotEmpty() && summary.cashflow.spent > 0.0) {
+                val topSum = topCats.sumOf { it.value }
+                val pct = ((topSum / summary.cashflow.spent) * 100.0).roundToInt().coerceIn(0, 100)
+                val catNames = topCats.joinToString(" & ") { it.key }
+                insights.add(
+                    FinancialInsightSignal(
+                        title = "$catNames drive $pct% of spend",
+                        detail = "Top category: ${topCats.first().key} (${BdtFormatter.formatWhole(topCats.first().value)}).",
+                        tone = if (pct >= 75) "warning" else "neutral"
+                    )
+                )
+            }
+
+            val topOut = outgoingByWallet.firstOrNull()
+            val topIn = incomingByWallet.firstOrNull()
+            if (topOut != null || topIn != null) {
+                val outDesc = topOut?.let { "${it.walletName} (${it.sharePct}% out)" }
+                val inDesc = topIn?.let { "${it.walletName} (${it.sharePct}% in)" }
+                val joined = listOfNotNull(inDesc, outDesc).joinToString(" • ")
+                insights.add(
+                    FinancialInsightSignal(
+                        title = "Primary money channels",
+                        detail = joined,
+                        tone = "neutral"
+                    )
+                )
+            }
+
+            val activeWeekdays = weekdaySpend.filter { it.totalSpend > 0.0 }
+            if (peakWeekday != null && activeWeekdays.size >= 2) {
+                val avgDaySpend = activeWeekdays.sumOf { it.totalSpend } / activeWeekdays.size.toDouble()
+                if (avgDaySpend > 0.0 && peakWeekday.totalSpend >= avgDaySpend * 1.25) {
+                    val mult = (peakWeekday.totalSpend / avgDaySpend)
+                    val multStr = String.format(Locale.US, "%.1fx", mult)
+                    insights.add(
+                        FinancialInsightSignal(
+                            title = "${peakWeekday.fullLabel} is your peak spend day ($multStr avg)",
+                            detail = "${BdtFormatter.formatWhole(peakWeekday.totalSpend)} spent across ${peakWeekday.txCount} transactions.",
+                            tone = "neutral"
+                        )
+                    )
+                }
+            }
+        }
 
         val scopedPeople = peopleItems.filter { item ->
             !item.entry.isDeleted &&
                 (bounds == null || (item.entry.timestampMillis >= bounds.first && item.entry.timestampMillis <= nowMillis))
         }.sortedByDescending { it.entry.timestampMillis }
-        val walletSummary = computeWalletSummary(wallets)
         val peopleSummary = computePeopleSummary(scopedPeople)
 
         return DeepAnalyticsSnapshot(
@@ -752,13 +1064,17 @@ object PocketLedgerCalculator {
             dailySeries = dailySeries,
             activeSpendDays = activeSpendDays,
             dailyBurnRate = dailyBurnRate,
+            runwayDays = runwayDays,
+            projectedMonthSpend = projectedMonthSpend,
             commute = commuteSlice,
             allExpenseCategories = summary.cashflow.expenseCategoryTotals,
             weekdaySpend = weekdaySpend,
             peakWeekday = peakWeekday,
+            walletHoldings = walletHoldings,
             outgoingByWallet = outgoingByWallet,
             incomingByWallet = incomingByWallet,
             topPurposes = topPurposes,
+            insights = insights,
             vaultBalance = walletSummary.savingsBalance,
             transferCount = transfers.size,
             transferVolume = fromPaisa(transfers.sumOf { abs(toPaisa(it.amount)) }),

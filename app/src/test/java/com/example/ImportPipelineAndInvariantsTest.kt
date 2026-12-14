@@ -601,6 +601,22 @@ class ImportPipelineAndInvariantsTest {
             walletIdOrName = "cash",
             timestampMillis = now
         )
+        repository.logCommute(
+            mode = "Rickshaw",
+            fare = 30.0,
+            routeNote = "Rickshaw trip",
+            iconKey = "pedal_bike",
+            walletIdOrName = "cash",
+            timestampMillis = now
+        )
+        repository.logCommute(
+            mode = "Bus",
+            fare = 20.0,
+            routeNote = "Bus commute",
+            iconKey = "directions_bus",
+            walletIdOrName = "cash",
+            timestampMillis = now
+        )
 
         val wallets = repository.wallets.first()
         val txs = repository.activeTransactions.first()
@@ -612,21 +628,40 @@ class ImportPipelineAndInvariantsTest {
             commuteLogs = logs,
             peopleItems = people,
             wallets = wallets,
-            coreActiveBalance = 9_595.0,
+            coreActiveBalance = 9_545.0,
             monthlyEarningTarget = 20_000.0,
             period = "All",
             nowMillis = now + dayMs
         )
 
-        assertEquals(405.0, deep.summary.cashflow.spent, 0.01)
-        assertEquals(105.0, deep.commute.totalSpend, 0.01)
-        assertEquals(2, deep.commute.tripCount)
-        assertEquals(26, deep.commute.shareOfSpendPct)
-        assertTrue(deep.dailySeries.size >= 3)
-        assertTrue(deep.dailySeries.zipWithNext().all { (a, b) -> a.isoDate <= b.isoDate })
+        assertEquals(455.0, deep.summary.cashflow.spent, 0.01)
+        assertEquals(155.0, deep.commute.totalSpend, 0.01)
+        assertEquals(4, deep.commute.tripCount)
+        assertEquals(34, deep.commute.shareOfSpendPct)
+        // Continuous daily series fills quiet days across the 10-day span
+        assertTrue(deep.dailySeries.size >= 10)
+        assertTrue(deep.dailySeries.zipWithNext().all { (a, b) -> a.isoDate < b.isoDate })
         assertEquals("bkash", deep.outgoingByWallet.first().walletId)
         assertEquals("bank", deep.incomingByWallet.single().walletId)
-        assertEquals("Tea with friends", deep.topPurposes.first().title)
+        assertEquals(6, deep.walletHoldings.size)
+        assertTrue(deep.insights.isNotEmpty())
+        assertNotNull(deep.runwayDays)
+
+        // Purposes include both incoming (Salary) and outgoing (Tea with friends) + ONE consolidated generic Transport
+        assertEquals("Salary", deep.topPurposes.first().title)
+        assertTrue(deep.topPurposes.first().isIncome)
+        assertTrue(deep.topPurposes.any { !it.isIncome && it.title == "Tea with friends" })
+        val consolidatedTransport = deep.topPurposes.filter { it.isConsolidatedTransport }
+        assertEquals(1, consolidatedTransport.size)
+        assertEquals(50.0, consolidatedTransport.single().amount, 0.01)
+        assertEquals(2, consolidatedTransport.single().txCount)
+        assertTrue(deep.commute.topRoutes.any { it.first == "Mirpur -> Farmgate" })
+        assertTrue(deep.commute.topRoutes.any { it.first == "Motijheel" })
+
+        val genericRickshawTx = txs.first { it.title == "Rickshaw trip" }
+        val namedRouteTx = txs.first { it.title == "Mirpur -> Farmgate" }
+        assertEquals("Rickshaw Ride", PocketLedgerCalculator.formatCleanTransportTitle(genericRickshawTx))
+        assertEquals("Mirpur -> Farmgate", PocketLedgerCalculator.formatCleanTransportTitle(namedRouteTx))
 
         // Newest commute trip appears at index 0
         val commuteSummary = PocketLedgerCalculator.computeTransportMonthSummary(
@@ -646,6 +681,6 @@ class ImportPipelineAndInvariantsTest {
             transactions = txs,
             ledgerFilter = LedgerFilterState(includeTransportInLedger = true)
         ).filteredTransactions
-        assertEquals(4, expandedLedger.size)
+        assertEquals(6, expandedLedger.size)
     }
 }

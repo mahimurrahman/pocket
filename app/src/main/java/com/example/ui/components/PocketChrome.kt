@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -112,6 +113,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -414,7 +416,7 @@ fun PocketHeroCard(
             .then(
                 if (!ext.isDark) {
                     Modifier.shadow(
-                        elevation = 10.dp,
+                        elevation = 12.dp,
                         shape = shape,
                         ambientColor = ext.shadowAmbient,
                         spotColor = ext.shadowSpot
@@ -427,28 +429,42 @@ fun PocketHeroCard(
         border = BorderStroke(1.dp, ext.heroGlassBorder),
         shadowElevation = 0.dp
     ) {
+        val midColor = lerp(startColor, endColor, 0.52f)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        colors = listOf(startColor, endColor),
+                        colors = listOf(startColor, midColor, endColor),
                         start = Offset.Zero,
-                        end = Offset(900f, 700f)
+                        end = Offset(1000f, 750f)
                     )
                 )
                 .drawBehind {
+                    val accentCenter = Offset(size.width * 0.90f, size.height * 0.14f)
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                ext.onHero.copy(alpha = 0.11f),
+                                ext.onHero.copy(alpha = 0.12f),
                                 Color.Transparent
                             ),
-                            center = Offset(size.width * 0.90f, size.height * 0.12f),
-                            radius = size.minDimension * 0.65f
+                            center = accentCenter,
+                            radius = size.minDimension * 0.72f
                         ),
-                        radius = size.minDimension * 0.65f,
-                        center = Offset(size.width * 0.90f, size.height * 0.12f)
+                        radius = size.minDimension * 0.72f,
+                        center = accentCenter
+                    )
+                    drawCircle(
+                        color = ext.onHero.copy(alpha = 0.08f),
+                        radius = size.minDimension * 0.42f,
+                        center = accentCenter,
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                    drawCircle(
+                        color = ext.onHero.copy(alpha = 0.05f),
+                        radius = size.minDimension * 0.64f,
+                        center = accentCenter,
+                        style = Stroke(width = 1.dp.toPx())
                     )
                 }
                 .padding(layout.heroPadding),
@@ -1033,159 +1049,166 @@ fun PocketStickyHeader(
                     }
                 }
 
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(8.dp))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                Surface(
+                    shape = CircleShape,
+                    color = ext.surface,
+                    border = BorderStroke(1.dp, ext.outline)
                 ) {
-                    // 1-tap Bilingual Switcher (EN <-> বাং)
-                    Box(
-                        modifier = Modifier
-                            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onToggleLanguage)
-                            .testTag("header_language_toggle"),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (isBangla) ext.primaryContainer else ext.surface2,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = if (isBangla) "বাং" else "EN",
-                                    style = type.caption.copy(
-                                        fontFamily = HindSiliguriFamily,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = if (isBangla) ext.onPrimaryContainer else ext.text2,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onTogglePrivacy)
-                            .testTag("header_privacy_toggle"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (isPrivacyMasked) ext.primaryContainer else ext.surface2,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (isPrivacyMasked) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = if (isPrivacyMasked) "Show balances" else "Hide balances",
-                                    tint = if (isPrivacyMasked) ext.onPrimaryContainer else ext.text2,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onToggleTheme)
-                            .testTag("header_theme_toggle"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = ext.surface2,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                                    contentDescription = if (isDarkTheme) "Switch to light mode" else "Switch to dark mode",
-                                    tint = ext.text2,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Box {
+                        // 1-tap Bilingual Switcher (EN <-> বাং)
                         Box(
                             modifier = Modifier
-                                .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                                .sizeIn(minWidth = 38.dp, minHeight = 38.dp)
                                 .clip(CircleShape)
-                                .clickable(onClick = onAccountMenuOpen)
-                                .testTag("header_account_button"),
+                                .clickable(onClick = onToggleLanguage)
+                                .testTag("header_language_toggle"),
                             contentAlignment = Alignment.Center
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = ext.primaryContainer,
-                                modifier = Modifier.size(40.dp)
+                                color = if (isBangla) ext.primaryContainer else ext.surface2,
+                                modifier = Modifier.size(34.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    if (cleanDisplayName.isNotEmpty()) {
-                                        Text(
-                                            text = cleanDisplayName.first().uppercase(),
-                                            style = type.label.copy(fontWeight = FontWeight.Bold),
-                                            color = ext.onPrimaryContainer
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Person,
-                                            contentDescription = "Profile and Settings",
-                                            tint = ext.onPrimaryContainer,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
+                                    Text(
+                                        text = if (isBangla) "বাং" else "EN",
+                                        style = type.caption.copy(
+                                            fontFamily = HindSiliguriFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = if (isBangla) ext.onPrimaryContainer else ext.text2,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                             }
                         }
 
-                        DropdownMenu(
-                            expanded = isAccountMenuOpen,
-                            onDismissRequest = onAccountMenuDismiss
+                        Box(
+                            modifier = Modifier
+                                .sizeIn(minWidth = 38.dp, minHeight = 38.dp)
+                                .clip(CircleShape)
+                                .clickable(onClick = onTogglePrivacy)
+                                .testTag("header_privacy_toggle"),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                                Text(
-                                    text = cleanDisplayName.ifBlank { "Personal Ledger" },
-                                    style = type.title,
-                                    color = ext.text
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isPrivacyMasked) ext.primaryContainer else ext.surface2,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (isPrivacyMasked) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                        contentDescription = if (isPrivacyMasked) "Show balances" else "Hide balances",
+                                        tint = if (isPrivacyMasked) ext.onPrimaryContainer else ext.text2,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .sizeIn(minWidth = 38.dp, minHeight = 38.dp)
+                                .clip(CircleShape)
+                                .clickable(onClick = onToggleTheme)
+                                .testTag("header_theme_toggle"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = ext.surface2,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                        contentDescription = if (isDarkTheme) "Switch to light mode" else "Switch to dark mode",
+                                        tint = ext.text2,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .sizeIn(minWidth = 38.dp, minHeight = 38.dp)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onAccountMenuOpen)
+                                    .testTag("header_account_button"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = ext.primaryContainer,
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        if (cleanDisplayName.isNotEmpty()) {
+                                            Text(
+                                                text = cleanDisplayName.first().uppercase(),
+                                                style = type.label.copy(fontWeight = FontWeight.Bold),
+                                                color = ext.onPrimaryContainer
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Person,
+                                                contentDescription = "Profile and Settings",
+                                                tint = ext.onPrimaryContainer,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            DropdownMenu(
+                                expanded = isAccountMenuOpen,
+                                onDismissRequest = onAccountMenuDismiss
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                                    Text(
+                                        text = cleanDisplayName.ifBlank { "Personal Ledger" },
+                                        style = type.title,
+                                        color = ext.text
+                                    )
+                                    Text(
+                                        text = if (isDemoMode) "Demo Sandbox Active" else "On-Device SQLite • AES-256",
+                                        style = type.caption,
+                                        color = ext.text3
+                                    )
+                                }
+                                HorizontalDivider(color = ext.outline)
+                                DropdownMenuItem(
+                                    text = { Text(str.menuSettingsAi, style = type.bodySm) },
+                                    leadingIcon = {
+                                        Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    },
+                                    onClick = {
+                                        onAccountMenuDismiss()
+                                        onOpenSettings()
+                                    }
                                 )
-                                Text(
-                                    text = if (isDemoMode) "Demo Sandbox Active" else "On-Device SQLite • AES-256",
-                                    style = type.caption,
-                                    color = ext.text3
+                                DropdownMenuItem(
+                                    text = { Text(str.menuQuickBackup, style = type.bodySm) },
+                                    leadingIcon = {
+                                        Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    },
+                                    onClick = {
+                                        onAccountMenuDismiss()
+                                        onOpenQuickSettings()
+                                    }
                                 )
                             }
-                            HorizontalDivider(color = ext.outline)
-                            DropdownMenuItem(
-                                text = { Text(str.menuSettingsAi, style = type.bodySm) },
-                                leadingIcon = {
-                                    Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
-                                },
-                                onClick = {
-                                    onAccountMenuDismiss()
-                                    onOpenSettings()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(str.menuQuickBackup, style = type.bodySm) },
-                                leadingIcon = {
-                                    Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
-                                },
-                                onClick = {
-                                    onAccountMenuDismiss()
-                                    onOpenQuickSettings()
-                                }
-                            )
                         }
                     }
                 }
@@ -1297,7 +1320,12 @@ fun FloatingGlassDock(
                     spotColor = ext.fabShadowColor
                 )
                 .clip(CircleShape)
-                .background(ext.primary)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(ext.heroPrimaryEnd, ext.primary)
+                    )
+                )
+                .border(2.dp, ext.bg, CircleShape)
                 .clickable(onClick = onQuickAddClick)
                 .testTag("nav_quick_add_fab"),
             contentAlignment = Alignment.Center
@@ -1305,7 +1333,7 @@ fun FloatingGlassDock(
             Icon(
                 imageVector = Icons.Rounded.Add,
                 contentDescription = "Quick add entry",
-                tint = ext.onPrimary,
+                tint = ext.onHero,
                 modifier = Modifier.size(26.dp)
             )
         }
@@ -1359,7 +1387,12 @@ fun PocketNavigationRail(
                         spotColor = ext.fabShadowColor
                     )
                     .clip(CircleShape)
-                    .background(ext.primary)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(ext.heroPrimaryEnd, ext.primary)
+                        )
+                    )
+                    .border(2.dp, ext.surface, CircleShape)
                     .clickable(onClick = onQuickAddClick)
                     .testTag("nav_quick_add_fab"),
                 contentAlignment = Alignment.Center
@@ -1367,7 +1400,7 @@ fun PocketNavigationRail(
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = "Quick add entry",
-                    tint = ext.onPrimary,
+                    tint = ext.onHero,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -1412,7 +1445,7 @@ private fun DockNavItem(
     ) {
         Box(
             modifier = Modifier
-                .size(width = 56.dp, height = 28.dp)
+                .size(width = 48.dp, height = 28.dp)
                 .clip(CircleShape)
                 .background(if (isSelected) ext.primaryContainer else Color.Transparent),
             contentAlignment = Alignment.Center
@@ -1420,8 +1453,10 @@ private fun DockNavItem(
             Icon(
                 imageVector = if (isSelected) slot.selectedIcon else slot.unselectedIcon,
                 contentDescription = slot.label,
-                tint = if (isSelected) ext.onPrimaryContainer else ext.text3,
-                modifier = Modifier.size(22.dp)
+                tint = if (isSelected) {
+                    if (ext.isDark) ext.onPrimaryContainer else ext.primary
+                } else ext.text3,
+                modifier = Modifier.size(21.dp)
             )
         }
         Spacer(Modifier.height(3.dp))

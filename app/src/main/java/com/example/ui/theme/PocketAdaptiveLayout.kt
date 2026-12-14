@@ -42,11 +42,11 @@ data class PocketLayoutMetrics(
     // 5-Step Radius Scale (§5): 8, 12, 16, 24, 999 (plus sheet top 28)
     val rSm: Dp = 8.dp,
     val rMd: Dp = 12.dp,
-    val rLg: Dp = 16.dp,
-    val rXl: Dp = 24.dp,
+    val rLg: Dp = 18.dp,
+    val rXl: Dp = 22.dp,
     val rSheetTop: Dp = 28.dp,
-    val cardCornerRadius: Dp = 16.dp,
-    val heroCornerRadius: Dp = 24.dp,
+    val cardCornerRadius: Dp = 18.dp,
+    val heroCornerRadius: Dp = 22.dp,
     val contentMaxWidth: Dp = 640.dp,
     val walletCardWidth: Dp = 148.dp,
     // Docked Nav Bar 64dp + 24dp breathing room (§6.10)
@@ -105,11 +105,11 @@ data class PocketLayoutMetrics(
                 heroPadding = 20.dp,
                 rSm = 8.dp,
                 rMd = 12.dp,
-                rLg = 16.dp,
-                rXl = 24.dp,
+                rLg = 18.dp,
+                rXl = 22.dp,
                 rSheetTop = 28.dp,
-                cardCornerRadius = 16.dp,
-                heroCornerRadius = 24.dp,
+                cardCornerRadius = 18.dp,
+                heroCornerRadius = 22.dp,
                 contentMaxWidth = when (windowClass) {
                     PocketWindowClass.COMPACT_SMALL, PocketWindowClass.COMPACT -> 620.dp
                     PocketWindowClass.MEDIUM -> 760.dp
