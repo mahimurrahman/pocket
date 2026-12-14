@@ -4,17 +4,6 @@
 
 Built with **Kotlin** and **Jetpack Compose**, POCKET keeps all financial records locally on-device in SQLite (Room) with optional, user-controlled **Groq AI** voice/text entry and spoken briefings.
 
----
-
-## Download APK
-
-Pre-built debug APKs are compiled automatically in GitHub Actions and published to GitHub Releases:
-
-- **Latest APK (Direct Download):** [Download `POCKET-debug.apk`](https://github.com/mahimurrahman/pocket/releases/download/latest-debug/POCKET-debug.apk)
-- **Releases Page:** [All Releases (`latest-debug`)](https://github.com/mahimurrahman/pocket/releases/tag/latest-debug)
-- **Cloud Build Status & Logs:** [GitHub Actions](https://github.com/mahimurrahman/pocket/actions)
-
-> **Installing on Android:** Download `POCKET-debug.apk` on your phone, open it, and allow **Install unknown apps** for your browser or file manager if prompted.  
 > **Quick Tip:** Open **Settings → Demo Mode** inside the app to explore pre-populated Bangladeshi sample data in an isolated demo database (`pocket_demo.db`) without touching your real ledger (`pocket_ledger.db`).
 
 ---
