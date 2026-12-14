@@ -1,0 +1,28 @@
+name: Feature Request
+description: Propose a new feature, workflow improvement, or localization enhancement for POCKET
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What problem does this solve for local-first BDT finance tracking?
+      placeholder: Example: I want to set recurring monthly rent reminders...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision the feature working across UI, data, and offline behavior.
+    validations:
+      required: true
+  - type: checkboxes
+    id: alignment
+    attributes:
+      label: Alignment with POCKET Principles
+      options:
+        - label: Works 100% offline / locally without requiring a cloud backend
+        - label: Compatible with both English and বাংলা (Bangla)
+        - label: I would be interested in submitting a PR for this feature

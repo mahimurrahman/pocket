@@ -1,0 +1,61 @@
+name: Bug Report
+description: Report a crash, accounting discrepancy, UI glitch, or unexpected behavior in POCKET
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **POCKET**! Please fill out the details below so we can reproduce and fix the issue quickly.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen instead.
+      placeholder: Example: Importing a CSV backup created duplicate transport entries...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact steps to trigger the issue.
+      value: |
+        1. Open screen '...'
+        2. Tap '...'
+        3. Observe error
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Dashboard / Wallets
+        - Ledger / Transactions
+        - People Ledger (দেনা / পাওনা)
+        - Dhaka Commute Hub
+        - Savings Vault
+        - Visual Analytics / Health Score
+        - AI Copilot / Whisper / Orpheus Voice Brief
+        - Backup / Import / Export / Trash
+        - Settings / Theme / Bilingual UI
+        - Build / CI
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App Version & Android Version
+      placeholder: e.g., POCKET v1.3 on Android 14 (Pixel 7)
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Additional Checks
+      options:
+        - label: Reproducible in Demo Mode (Settings → Demo Mode)
+        - label: Ran "Run Debug Reconcile Check" in Settings
+        - label: Verified no personal API keys or sensitive data are included in this report
+          required: true

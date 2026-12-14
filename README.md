@@ -1,5 +1,11 @@
 # POCKET
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Build & Test APK](https://github.com/mahimurrahman/pocket/actions/workflows/build-apk.yml/badge.svg)](https://github.com/mahimurrahman/pocket/actions/workflows/build-apk.yml)
+[![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3DDC84?logo=android&logoColor=white)](app/build.gradle.kts)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](gradle/libs.versions.toml)
+[![Offline First](https://img.shields.io/badge/Offline--First-100%25%20Local-0A3D9E)](#what-pocket-does)
+
 **100% local, offline-first BDT (`৳`) Personal Finance & AI Ledger for Android.**
 
 Built with **Kotlin** and **Jetpack Compose**, POCKET stores every financial record locally on your device in SQLite (Room). It works completely offline out of the box, with optional, user-controlled **Groq AI** voice/text entry and spoken daily briefings using your own API key (Bring Your Own Key).
@@ -398,3 +404,12 @@ touch .env
 # 4. Build the debug APK
 ./gradlew :app:assembleDebug
 ```
+
+---
+
+## Contributing, Security & License
+
+- **Contributing:** Pull requests, bug reports, Bangla localization improvements, and invariant test coverage are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md).
+- **Security:** Please report security vulnerabilities privately via [SECURITY.md](SECURITY.md).
+- **Changelog:** See [CHANGELOG.md](CHANGELOG.md) for release history.
+- **License:** Released under the [MIT License](LICENSE) — free to use, modify, and distribute.

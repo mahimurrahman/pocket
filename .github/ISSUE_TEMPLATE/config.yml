@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability
+    url: https://github.com/mahimurrahman/pocket/security/advisories/new
+    about: Please report security issues privately rather than in public issues.
+  - name: Documentation & Architecture Mind Map
+    url: https://github.com/mahimurrahman/pocket#visual-mind-map-how-everything-connects
+    about: Check the README architecture guide and Groq AI setup instructions before opening a question.
